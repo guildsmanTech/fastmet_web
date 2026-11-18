@@ -157,16 +157,8 @@ export default function GetQuotePage() {
     try {
       const recaptchaToken = await getRecaptchaV3Token(RECAPTCHA_ACTION);
       const result = await fetchPublicQuote({
-        pickUp: {
-          coords: pickup.coords,
-          placeId: pickup.placeId,
-          address: pickup.label,
-        },
-        dropOff: {
-          coords: dropoff.coords,
-          placeId: dropoff.placeId,
-          address: dropoff.label,
-        },
+        pickUp: {coords: pickup.coords},
+        dropOff: {coords: dropoff.coords},
         recaptchaToken,
       });
       const tabs = TAB_ORDER.filter((t) => result.bookingTypes[t]);

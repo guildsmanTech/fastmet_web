@@ -1,65 +1,11 @@
 import CTAButton from "@/components/CTAButton";
 import PageContainer from "@/components/PageContainer";
+import { useServiceAreas } from "@/hooks/useServiceAreas";
 import { ArrowUpRight } from "lucide-react";
 
-export const SERVICE_AREAS = [
-  {
-    name: "Metro Manila",
-    locations: [
-      "Caloocan",
-      "Las Piñas",
-      "Makati",
-      "Malabon",
-      "Mandaluyong",
-      "Manila",
-      "Marikina",
-      "Muntinlupa",
-      "Navotas",
-      "Parañaque",
-      "Pasay",
-      "Pasig",
-      "Pateros",
-      "Quezon City",
-      "San Juan",
-      "Taguig",
-      "Valenzuela",
-    ],
-  },
-  {
-    name: "Bulacan",
-    locations: [
-      "Meycauayan",
-      "Marilao",
-      "Bocaue",
-      "Santa Maria",
-      "Balagtas",
-      "Guiguinto",
-      "San Jose del Monte",
-      "Malolos",
-      "Plaridel",
-    ],
-  },
-  {
-    name: "Rizal",
-    locations: [
-      "Antipolo",
-      "Cainta",
-      "Rodriguez (Montalban)",
-      "San Mateo",
-      "Taytay",
-    ],
-  },
-  {
-    name: "Cavite",
-    locations: ["Bacoor", "General Trias", "Imus", "Kawit", "Dasmariñas"],
-  },
-  {
-    name: "Laguna",
-    locations: ["Cabuyao", "Calamba", "Santa Rosa"],
-  },
-];
-
 export default function ServiceAreas() {
+  const { areas, isPending, isError } = useServiceAreas();
+
   return (
     <section
       id="service-areas"
@@ -88,15 +34,25 @@ export default function ServiceAreas() {
             </div>
           </div>
 
+          {isPending && (
+            <div className="h-48 animate-pulse rounded-xl bg-slate-100" />
+          )}
+          {isError && (
+            <p className="rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+              We couldn&apos;t load our service areas right now. Use the fare
+              check below to see if your pickup is covered.
+            </p>
+          )}
+          {areas.length > 0 && (
           <div className="grid gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-6">
-            {SERVICE_AREAS.map((area) => {
+            {areas.map((area) => {
               // 4. Treat any long list as "wide": it spans 2 grid columns on sm and lg.
               //    Full class strings are written out so Tailwind can detect them.
               const isWide = area.locations.length > 10;
 
               return (
                 <div
-                  key={area.name}
+                  key={area.id}
                   className={`bg-white p-6 ${isWide ? "sm:col-span-2 lg:col-span-2" : "lg:col-span-1"}`}
                 >
                   {/* 5. Name + count as plain text, no pill */}
@@ -125,6 +81,7 @@ export default function ServiceAreas() {
               );
             })}
           </div>
+          )}
         </div>
 
         {/* CTA */}

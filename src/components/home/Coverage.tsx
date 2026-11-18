@@ -1,7 +1,7 @@
 import { MapPin, Route, Ban } from "lucide-react";
 import PageContainer from "../PageContainer";
 import { holdingMap } from "@/constants/images";
-import { SERVICE_AREAS } from "./ServiceAreas";
+import { useServiceAreas } from "@/hooks/useServiceAreas";
 
 const coverageDetails = [
   {
@@ -22,6 +22,8 @@ const coverageDetails = [
 ];
 
 export default function CoverageSection() {
+  const { areas } = useServiceAreas();
+
   return (
     <PageContainer className="py-20 px-6 md:px-0 sm:py-28">
       <div className="px-0">
@@ -65,9 +67,9 @@ export default function CoverageSection() {
               </div>
 
               <ul className="mt-4">
-                {SERVICE_AREAS.map((area) => (
+                {areas.map((area) => (
                   <li
-                    key={area.name}
+                    key={area.id}
                     className="flex items-baseline justify-between gap-3 border-t border-white/10 py-2.5 first:border-t-0"
                   >
                     <span className="text-sm font-semibold text-white">

@@ -25,8 +25,9 @@ export interface PublicQuoteResponse {
 }
 
 export interface PublicQuoteRequest {
-  pickUp: {coords: QuoteCoords; placeId: string; address?: string};
-  dropOff: {coords: QuoteCoords; placeId: string; address?: string};
+  // The server checks the pickup area from the coordinates alone.
+  pickUp: {coords: QuoteCoords};
+  dropOff: {coords: QuoteCoords};
   recaptchaToken: string;
 }
 
