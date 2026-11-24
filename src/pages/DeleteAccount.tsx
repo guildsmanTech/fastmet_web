@@ -11,13 +11,19 @@ import {
   cancelWebDeletion,
   fetchDeletionStatus,
   requestWebDeletion,
+  sendDeletionEmailOtp,
   sendDeletionOtp,
+  verifyDeletionEmailOtp,
   verifyDeletionOtp,
   type WebDeletionAccountStatus,
   type WebDeletionAccountType,
 } from "@/api/accountDeletion";
 
 const DELETE_CONFIRM_PHRASE = "delete-my-account";
+
+type VerifyMethod = "phone" | "email";
+
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DELETED_NOW = [
   "Account profile details (name, phone number, email, gender, saved address)",
@@ -56,7 +62,9 @@ function accountLabel(type: WebDeletionAccountType) {
 }
 
 export default function DeleteAccountPage() {
+  const [method, setMethod] = useState<VerifyMethod>("phone");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [sendRateLimit, setSendRateLimit] = useState<number | null>(null);
@@ -70,6 +78,8 @@ export default function DeleteAccountPage() {
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   const normalizedPhone = useMemo(() => phone.replace(/\D/g, ""), [phone]);
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailValid = EMAIL_FORMAT.test(normalizedEmail);
 
   const loadStatus = async (token: string) => {
     const result = await fetchDeletionStatus(token);
@@ -77,7 +87,7 @@ export default function DeleteAccountPage() {
       setError(
         result.data.message ||
           result.data.error ||
-          "No FastMet account was found for this number.",
+          `No FastMet account was found for this ${method === "email" ? "email" : "number"}.`,
       );
       setAccounts(null);
       return;
@@ -89,14 +99,21 @@ export default function DeleteAccountPage() {
   const sendOtp = async () => {
     setError("");
     setDoneMessage(null);
-    if (!normalizedPhone || normalizedPhone.length < 10) {
+    if (method === "phone" && (!normalizedPhone || normalizedPhone.length < 10)) {
       setError("Enter a valid Philippine mobile number.");
       return {error: "Enter a valid Philippine mobile number."};
+    }
+    if (method === "email" && !emailValid) {
+      setError("Enter a valid email address.");
+      return {error: "Enter a valid email address."};
     }
 
     setSending(true);
     try {
-      const result = await sendDeletionOtp(phone);
+      const result =
+        method === "email"
+          ? await sendDeletionEmailOtp(normalizedEmail)
+          : await sendDeletionOtp(phone);
       if (!result.ok) {
         if (result.status === 429) {
           const retry = Number(result.data.retryAfter) || 60;
@@ -121,7 +138,10 @@ export default function DeleteAccountPage() {
   };
 
   const handleVerify = async (code: string) => {
-    const result = await verifyDeletionOtp(phone, code);
+    const result =
+      method === "email"
+        ? await verifyDeletionEmailOtp(normalizedEmail, code)
+        : await verifyDeletionOtp(phone, code);
     if (!result.ok) {
       return {
         success: false,
@@ -194,8 +214,8 @@ export default function DeleteAccountPage() {
           <p className="mt-4 max-w-3xl text-sm md:text-base text-white/80">
             Use this page to request deletion of your FastMet User or Driver
             account. Deletion is scheduled first (30-day grace period). You can
-            cancel anytime during that window by verifying this number again or
-            logging in on the app.
+            cancel anytime during that window by verifying your number or email
+            again or logging in on the app.
           </p>
         </PageContainer>
       </section>
@@ -241,7 +261,8 @@ export default function DeleteAccountPage() {
             <ol className="mt-4 space-y-3 text-sm list-decimal list-inside text-gray-800">
               <li>
                 Verify the mobile number on your FastMet account with an SMS
-                OTP.
+                OTP. Driver accounts signed up by email with no verified mobile
+                number can verify with an email OTP instead.
               </li>
               <li>
                 If you have an active or scheduled booking, or a driver security deposit /
@@ -257,8 +278,9 @@ export default function DeleteAccountPage() {
                 of the apps.
               </li>
               <li>
-                To cancel, verify this number again on this page (or log in on
-                the app) before the scheduled date and tap Cancel Deletion.
+                To cancel, verify your number or email again on this page (or
+                log in on the app) before the scheduled date and tap Cancel
+                Deletion.
               </li>
             </ol>
           </div>
@@ -269,7 +291,7 @@ export default function DeleteAccountPage() {
             </h2>
             <p className="mt-2 text-sm text-gray-600">
               We will not show your bookings, balance, or other account details
-              on this page. OTP only proves you own the number.
+              on this page. OTP only proves you own the number or email.
             </p>
 
             {doneMessage && (
@@ -292,41 +314,92 @@ export default function DeleteAccountPage() {
                   void sendOtp();
                 }}
               >
-                <label className="block mb-2 text-sm font-semibold text-gray-900">
-                  Mobile number
+                <div
+                  role="tablist"
+                  aria-label="Verify with"
+                  className="grid grid-cols-2 gap-1 p-1 mb-4 rounded-lg bg-gray-100"
+                >
+                  {(
+                    [
+                      ["phone", "Mobile number"],
+                      ["email", "Email"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={method === value}
+                      onClick={() => {
+                        setMethod(value);
+                        setError("");
+                      }}
+                      className={`py-2 text-sm font-semibold rounded-md cursor-pointer transition-colors ${
+                        method === value
+                          ? "bg-white text-gray-900 shadow-sm"
+                          : "text-gray-500 hover:text-gray-900"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <label
+                  htmlFor={method === "email" ? "delete-email" : undefined}
+                  className="block mb-2 text-sm font-semibold text-gray-900"
+                >
+                  {method === "email" ? "Email" : "Mobile number"}
                 </label>
 
                 <div className="flex items-center gap-4 flex-col md:flex-row justify-center">
-                  <PhoneInput
-                    country="ph"
-                    value={phone}
-                    onChange={(value) => {
-                      // IMPORTANT: do not reformat here aggressively
-                      setPhone(value);
-                    }}
-                    inputProps={{
-                      maxLength: 15,
-                      onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => {
-                        e.preventDefault();
+                  {method === "email" ? (
+                    <input
+                      id="delete-email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@gmail.com"
+                      className="w-full px-4 py-2.5 text-sm rounded-lg border border-gray-300"
+                    />
+                  ) : (
+                    <PhoneInput
+                      country="ph"
+                      value={phone}
+                      onChange={(value) => {
+                        // IMPORTANT: do not reformat here aggressively
+                        setPhone(value);
+                      }}
+                      inputProps={{
+                        maxLength: 15,
+                        onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => {
+                          e.preventDefault();
 
-                        const pasted = e.clipboardData.getData("Text");
-                        const formatted = formatPHNumber(pasted);
+                          const pasted = e.clipboardData.getData("Text");
+                          const formatted = formatPHNumber(pasted);
 
-                        setPhone(formatted);
-                      },
-                    }}
-                    onlyCountries={["ph"]}
-                    countryCodeEditable={false}
-                    disableDropdown
-                    inputClass="!w-full !py-2.5 !px-12 !rounded-lg !text-sm !h-auto !border-gray-300"
-                    buttonClass="!border !border-gray-300 !rounded-l-lg !bg-white"
-                  />
+                          setPhone(formatted);
+                        },
+                      }}
+                      onlyCountries={["ph"]}
+                      countryCodeEditable={false}
+                      disableDropdown
+                      inputClass="!w-full !py-2.5 !px-12 !rounded-lg !text-sm !h-auto !border-gray-300"
+                      buttonClass="!border !border-gray-300 !rounded-l-lg !bg-white"
+                    />
+                  )}
                   <Button
                     type="submit"
                     disabled={
                       sending ||
                       sendRateLimit !== null ||
-                      normalizedPhone.length < 12
+                      (method === "email"
+                        ? !emailValid
+                        : normalizedPhone.length < 12)
                     }
                     className="w-full text-white md:w-auto cursor-pointer"
                   >
@@ -346,13 +419,22 @@ export default function DeleteAccountPage() {
                     )}
                   </Button>
                 </div>
+
+                {method === "email" && (
+                  <p className="mt-3 text-xs text-gray-500">
+                    For driver accounts with no verified mobile number. If the
+                    code doesn't arrive, check your spam folder.
+                  </p>
+                )}
               </form>
             )}
 
             {accounts && (
               <div className="mt-6 space-y-6">
                 <p className="text-sm text-gray-600">
-                  Verified {formatPHNumber(phone)}. Choose an account below.
+                  Verified{" "}
+                  {method === "email" ? normalizedEmail : formatPHNumber(phone)}
+                  . Choose an account below.
                 </p>
 
                 {accounts.map((account) => (
@@ -444,7 +526,7 @@ export default function DeleteAccountPage() {
                     setError("");
                   }}
                 >
-                  Use a different number
+                  Use a different number or email
                 </button>
               </div>
             )}
@@ -455,7 +537,19 @@ export default function DeleteAccountPage() {
       <OTPModal
         open={otpOpen}
         onOpenChange={setOtpOpen}
-        phone={phone}
+        phone={method === "phone" ? phone : ""}
+        email={method === "email" ? normalizedEmail : undefined}
+        description={
+          <>
+            If{" "}
+            <span className="font-semibold text-foreground break-all">
+              {method === "email" ? normalizedEmail : formatPHNumber(phone)}
+            </span>{" "}
+            is on a FastMet account, we sent a 6-digit code to it. If nothing
+            arrives, check the {method === "email" ? "email" : "number"} and
+            try again.
+          </>
+        }
         verifyButtonLabel="Verify"
         onVerifySuccess={() => undefined}
         onVerify={handleVerify}

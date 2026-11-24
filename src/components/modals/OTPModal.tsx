@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState, type ReactNode} from "react";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import {formatPHNumber} from "@/helper/format";
 interface OTPModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Leave empty for an email-only code (then `email` is the destination). */
   phone: string;
   email?: string;
   onVerifySuccess: () => void;
@@ -26,6 +27,8 @@ interface OTPModalProps {
   }>;
   onClose?: () => void;
   verifyButtonLabel?: string;
+  /** Replaces "6-digit code sent to …" (e.g. when a code is only sent to known accounts). */
+  description?: ReactNode;
 }
 
 export default function OTPModal({
@@ -38,6 +41,7 @@ export default function OTPModal({
   onVerify,
   onClose,
   verifyButtonLabel = "Verify & Complete Registration",
+  description,
 }: OTPModalProps) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [otpError, setOtpError] = useState("");
@@ -158,17 +162,31 @@ export default function OTPModal({
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>Verify your number</DialogTitle>
+          <DialogTitle>
+            {phone ? "Verify your number" : "Verify your email"}
+          </DialogTitle>
           <DialogDescription>
-            6-digit code sent to{" "}
-            <span className="font-semibold text-foreground">
-              {formatPHNumber(phone)}
-            </span>
-            {email?.includes("@") && (
+            {description ?? (
               <>
-                {" "}
-                and{" "}
-                <span className="font-semibold text-foreground">{email}</span>
+                6-digit code sent to{" "}
+                {!phone ? (
+                  <span className="font-semibold text-foreground break-all">
+                    {email}
+                  </span>
+                ) : (
+                  <span className="font-semibold text-foreground">
+                    {formatPHNumber(phone)}
+                  </span>
+                )}
+                {phone && email?.includes("@") && (
+                  <>
+                    {" "}
+                    and{" "}
+                    <span className="font-semibold text-foreground">
+                      {email}
+                    </span>
+                  </>
+                )}
               </>
             )}
           </DialogDescription>
