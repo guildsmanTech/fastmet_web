@@ -29,7 +29,7 @@ export default function SubscriptionPage() {
         <title>Driver Subscription | FastMet</title>
         <meta
           name="description"
-          content="Log in with your mobile number to view your FastMet driver subscription and choose a plan."
+          content="Log in with your mobile number or email to view your FastMet driver subscription and choose a plan."
         />
         <meta name="robots" content="noindex" />
       </Helmet>
@@ -60,7 +60,7 @@ export default function SubscriptionPage() {
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-500 md:text-base">
               Manage your FastMet partner-driver plan, see when it ends, and
               subscribe or renew in just a few steps. Log in with the mobile
-              number linked to your driver account to view your active plan,
+              number or verified email of your driver account to view your active plan,
               check remaining days, and choose a new subscription whenever
               you’re ready.
             </p>

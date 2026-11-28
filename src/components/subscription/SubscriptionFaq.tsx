@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL } from "@/helper/constant";
 const FAQ_ITEMS = [
   {
     q: "Saan ako puwedeng bumili ng subscription?",
-    a: "Dito lang sa official FastMet website. Mag-log in gamit ang OTP na ipapadala sa mobile number ng iyong driver account, piliin ang plan, at magbayad sa secure na payment page.",
+    a: "Dito lang sa official FastMet website. Mag-log in gamit ang OTP na ipapadala sa mobile number ng iyong driver account (o sa email na na-verify mo sa driver app), piliin ang plan, at magbayad sa secure na payment page.",
   },
   {
     q: "Anong mga plan ang available?",
@@ -26,7 +26,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Hindi ako makapag-log in. Bakit?",
-    a: "Kailangang naka-register at na-activate na ng FastMet team ang iyong driver account. Siguraduhing ang mobile number na ginamit ay ang number ng iyong driver account.",
+    a: "Kailangang naka-register at na-activate na ng FastMet team ang iyong driver account, at na-verify mo na ang iyong mobile number sa FastMet Driver app. Siguraduhing ang mobile number o email na ginamit ay ang sa iyong driver account.",
   },
 ];
 
