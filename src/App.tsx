@@ -24,8 +24,10 @@ const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
     children: [
       {index: true, element: <Home />},
-      // Fleet pages are temporarily unavailable.
-      {path: "/fleet/*", element: <Navigate to="/" replace />},
+      {path: "/fleet", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
+      // Older registration links open the application dialog on the Fleet page.
+      {path: "/fleet/register", element: <Navigate to="/fleet?register=1" replace />},
+      {path: "/fleet/terms", lazy: async () => ({Component: (await import("./pages/fleet/Terms")).default})},
       {path: "/partner-driver", element: <PartnerDriver />},
       {path: "/delivery-services", element: <DeliveryServices />},
       {path: "/about", element: <About />},
