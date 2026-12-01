@@ -13,7 +13,16 @@ The Fleet terms are a draft for team/legal review. Resolve all marked placeholde
 
 ## Configuration and deployment
 
-Use Node 24 and npm. Set the existing `VITE_API_URL` to the deployed FastMet backend; restart/rebuild after changes. Keep the host's existing SPA history fallback so direct visits to the three new routes return index.html. The backend needs the setup in `fastmet_backend/docs/fleet-applications.md`.
+Use Node 24 and npm. Set the existing `VITE_API_URL` to the deployed FastMet backend; restart/rebuild after changes. Keep the host's existing SPA history fallback so direct visits to the three new routes return index.html. The backend needs the setup in `fastmet_backend/docs/fleet-registration/`.
+
+## API contract
+
+`submitFleetApplication` (`src/api/fleetApplications.ts`) posts `multipart/form-data` to `POST /api/fleet/applications`:
+
+- The reCAPTCHA v2 token goes in the `X-Captcha-Token` header, not the form body. The backend checks it before it reads any file, and its strict schema rejects a `captcha` body field. Get a fresh token for every attempt.
+- Success is `201 { success: true, message, status: "pending" }`.
+- Errors are `{ success: false, message, errors?: [{ field, message }] }`. Field errors for known form fields are set on those fields. When the message is the generic `Validation failed`, the dialog shows "Check the highlighted fields and try again." instead.
+- `429` adds `retryAfterSeconds`, shown in the rate-limit popover.
 
 Form values stay in place after server/upload errors. Logo preview uses a revocable local object URL. No applicant data is written to browser storage. Client validation is for usability; the backend validates independently. The backend returns success only after application persistence. Terms must be accepted; applicants receive no session or credentials at submission.
 
@@ -23,7 +32,7 @@ No company model, route or admin company view existed. A dedicated MongoDB colle
 
 ## Checks
 
-Run `npm run lint` and `npm run build` (includes `tsc -b`). Backend: `npm run build` and `npm test -- src/__tests__/fleetApplication.isolated.test.ts`. Production-preview browser checks passed at 390px and 1440px: viewport bounds, fixed footer, focus entry/return and keyboard containment, scroll lock, discard confirmation (Escape/overlay/X), query and legacy routing, validation focus, server-error retention, success inside the dialog and reduced motion. Submission responses were mocked; no real application was sent. No page errors occurred. The fixed 85% navy overlay gives conservative contrast over an all-white image of 5.12:1 for the orange heading and 8.34:1 for the white body text, satisfying AA at both widths.
+Run `npm test`, `npm run lint` and `npm run build` (includes `tsc -b`). Backend: `npm run build` and `npx vitest run src/__tests__/fleetApplication.isolated.test.ts src/__tests__/fleetRequirements.isolated.test.ts`. Production-preview browser checks passed at 390px and 1440px: viewport bounds, fixed footer, focus entry/return and keyboard containment, scroll lock, discard confirmation (Escape/overlay/X), query and legacy routing, validation focus, server-error retention, success inside the dialog and reduced motion. Submission responses were mocked; no real application was sent. No page errors occurred. The fixed 85% navy overlay gives conservative contrast over an all-white image of 5.12:1 for the orange heading and 8.34:1 for the white body text, satisfying AA at both widths.
 
 ## Registration dialog amendment
 

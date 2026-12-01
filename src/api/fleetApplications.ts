@@ -8,9 +8,10 @@ import {
 
 export const fleetApplicationsUrl = `${API_URL}/api/fleet/applications`;
 
+// Backend errors: { success: false, message, errors?: [{ field, message }], retryAfterSeconds? }.
 const errorResponse = z.object({
   message: z.string().optional(),
-  errors: z.record(z.string(), z.unknown()).optional(),
+  errors: z.array(z.object({ field: z.string(), message: z.unknown() })).optional(),
   retryAfterSeconds: z.number().int().nonnegative().optional(),
 });
 
@@ -27,14 +28,18 @@ function readFailure(payload: unknown): SubmissionResult {
   const parsed = errorResponse.safeParse(payload);
   const details = parsed.success ? parsed.data : undefined;
   const fieldErrors: FieldError[] = [];
-  for (const [name, message] of Object.entries(details?.errors ?? {})) {
-    if (isFieldName(name) && typeof message === "string") {
-      fieldErrors.push({ name, message });
+  for (const { field, message } of details?.errors ?? []) {
+    if (isFieldName(field) && typeof message === "string") {
+      fieldErrors.push({ name: field, message });
     }
   }
+  // The generic "Validation failed" isn't useful next to the highlighted fields.
+  const message = fieldErrors.length > 0 && details?.message === "Validation failed"
+    ? "Check the highlighted fields and try again."
+    : details?.message;
   return {
     ok: false,
-    message: details?.message ?? "Unable to submit your application. Please try again.",
+    message: message ?? "Unable to submit your application. Please try again.",
     fieldErrors,
   };
 }
@@ -47,11 +52,15 @@ export async function submitFleetApplication(
   for (const [name, value] of Object.entries(values)) {
     if (value !== undefined) body.set(name, value instanceof File ? value : String(value));
   }
-  body.set("captcha", captcha);
 
   try {
-    // Let fetch set the multipart boundary so the API can parse the files.
-    const response = await fetch(fleetApplicationsUrl, { method: "POST", body });
+    // The CAPTCHA goes in a header so the API can check it before reading the files.
+    // Don't set Content-Type: fetch adds the multipart boundary.
+    const response = await fetch(fleetApplicationsUrl, {
+      method: "POST",
+      headers: { "X-Captcha-Token": captcha },
+      body,
+    });
     if (response.status === 201) return { ok: true };
 
     const payload: unknown = await response.json().catch(() => null);
