@@ -159,9 +159,11 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 - Invisible v3 (`src/lib/recaptchaV3.ts`, `VITE_RECAPTCHA_V3_SITE_KEY`) on Get a Quote. v3 is preloaded in `RootLayout` and must inject its own `?render=` script even if v2 already defined `window.grecaptcha`.
 - Tokens are single-use, so fetch a fresh one for every submission.
 
-**Fleet company applications (`/fleet`, `/fleet?register=1`):**
+**Fleet company applications (`/fleet`, `/fleet/register`):**
 - Flow: `CompanyRegistrationDialog` → `CompanyRegistrationForm` (React Hook Form + `src/schemas/fleetRegistration.ts`) → `submitFleetApplication` in `src/api/fleetApplications.ts`.
-- It posts multipart to `POST /api/fleet/applications` with the v2 token in the `X-Captcha-Token` header. The backend checks the token before reading the files, and rejects a `captcha` body field.
+- It posts multipart to `POST /api/fleet/applications` with the v2 token in the `X-Captcha-Token` header. The backend verifies it before parsing the upload.
+- The receipt opens `/fleet/verify-email`. Links open `/fleet/confirm-email` and require an explicit confirmation POST before `/fleet/awaiting-approval`. Verification proof is separate from Fleet sign-in.
+- `vite.fleet-pages.ts` emits HTML metadata for direct Fleet requests. Keep transactional routes out of the sitemap and tracker-free.
 - Keep the field rules in step with the backend's `schema/fleet/applicationSchema.ts`.
 - Details: `docs/fleet-applications.md`.
 

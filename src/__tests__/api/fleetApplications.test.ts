@@ -7,15 +7,18 @@ vi.mock("@/helper/constant", () => ({ API_URL: "https://api.example.test" }));
 const values = () => fleetApplicationFormSchema.parse(validFleetApplication());
 
 describe("Fleet submissions", () => {
-  it("posts normalized multipart values with the CAPTCHA in a header and no manual content-type", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 201 }));
+  it("posts a CAPTCHA header and normalized application values in the multipart body", async () => {
+    const receipt = { registrationSession: "a".repeat(43), delivery: "sent" };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(receipt, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await submitFleetApplication(values(), "test-captcha")).toEqual({ ok: true });
+    expect(await submitFleetApplication(values(), "test-captcha")).toEqual({ ok: true, receipt });
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe(fleetApplicationsUrl);
-    expect(options.method).toBe("POST");
-    expect(options.headers).toEqual({ "X-Captcha-Token": "test-captcha" });
-    const body = options.body as FormData;
+    const request = new Request(url, options);
+    expect(request.method).toBe("POST");
+    expect(request.headers.get("Content-Type")).toMatch(/^multipart\/form-data; boundary=/);
+    const body = await request.formData();
+    expect(request.headers.get("X-Captcha-Token")).toBe("test-captcha");
     expect(body.has("captcha")).toBe(false);
     expect(body.get("companyEmail")).toBe("test@example.com");
     expect(body.get("tin")).toBe("001002003");

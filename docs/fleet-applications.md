@@ -5,30 +5,31 @@ The Fleet terms are a draft for team/legal review. Resolve all marked placeholde
 ## Website
 
 - `/fleet`: offering, benefits, approval flow and registration calls to action.
-- `/fleet?register=1`: company application dialog; no password, login or account creation. `/fleet/register` redirects here for compatibility. There is no standalone registration page.
+- `/fleet/register`: the existing company application dialog. `/fleet?register=1` still opens it.
+- `/fleet/verify-email`, `/fleet/confirm-email`, and `/fleet/awaiting-approval`: the email verification notice, explicit confirmation, and review status. They share the existing registration styles and do not create a Fleet login.
 - `/fleet/terms`: separate draft terms and contents navigation. Existing Terms and FAQ are unchanged.
 - Home has a static Fleet promotion linking to `/fleet`; no banner storage or dismissal is needed. Header and footer link Fleet; footer also links Fleet terms.
-- Uses existing Montserrat/Tailwind tokens, PageContainer, CTAButton, Button, Lucide, React Router, Helmet and Zod. New routes are lazy-loaded. Fleet pages suppress the existing reward popup. The existing `src/assets/fleet/fleet_bg.jpg` supplies the hero background (decorative, eager/high-priority, full-bleed cover). It has not been renamed or edited. No new image assets or image placeholders are needed. React Hook Form and @hookform/resolvers are now direct dependencies; the lockfile includes them.
+- Uses existing Montserrat/Tailwind tokens, PageContainer, CTAButton, Button, Lucide, React Router, Helmet and Zod. New routes are lazy-loaded. Fleet pages suppress the existing reward popup. The existing `src/assets/fleet/fleet_bg.jpg` supplies the hero background (decorative, eager/high-priority, full-bleed cover). It has not been renamed or edited. The Fleet social image is derived from the existing dashboard illustration. React Hook Form and @hookform/resolvers are now direct dependencies; the lockfile includes them.
 - Two pre-existing lint errors were fixed by extracting service-area and badge variant constants into separate modules.
 
 ## Configuration and deployment
 
-Use Node 24 and npm. Set the existing `VITE_API_URL` to the deployed FastMet backend; restart/rebuild after changes. Keep the host's existing SPA history fallback so direct visits to the three new routes return index.html. The backend needs the setup in `fastmet_backend/docs/fleet-registration/`.
+Use Node 24 and npm. Set the existing `VITE_API_URL` to the deployed FastMet backend; restart/rebuild after changes. Vite emits route-specific HTML for the public and transactional Fleet pages. Vercel serves those files at the Fleet URLs and preserves the SPA history fallback elsewhere. Public pages use canonical URLs and social cards, and Fleet landing includes breadcrumb structured data. The sitemap lists only the public landing and terms. Transactional pages begin with noindex and no-referrer metadata and omit the site tracker. The backend needs the setup in `fastmet_backend/docs/fleet-registration/`.
 
 ## API contract
 
 `submitFleetApplication` (`src/api/fleetApplications.ts`) posts `multipart/form-data` to `POST /api/fleet/applications`:
 
-- The reCAPTCHA v2 token goes in the `X-Captcha-Token` header, not the form body. The backend checks it before it reads any file, and its strict schema rejects a `captcha` body field. Get a fresh token for every attempt.
-- Success is `201 { success: true, message, status: "pending" }`.
+- Send a fresh reCAPTCHA v2 token in `X-Captcha-Token`. The backend checks it before reading multipart fields or files.
+- Success is `201 { success: true, message, status: "pending", registrationSession, delivery }`. A failed email still yields a registration receipt. The app redirects to the verification notice.
 - Errors are `{ success: false, message, errors?: [{ field, message }] }`. Field errors for known form fields are set on those fields. When the message is the generic `Validation failed`, the dialog shows "Check the highlighted fields and try again." instead.
 - `429` adds `retryAfterSeconds`, shown in the rate-limit popover.
 
-Form values stay in place after server/upload errors. Logo preview uses a revocable local object URL. No applicant data is written to browser storage. Client validation is for usability; the backend validates independently. The backend returns success only after application persistence. Terms must be accepted; applicants receive no session or credentials at submission.
+Form values stay in place after server/upload errors. Logo preview uses a revocable local object URL. Browser storage holds the limited registration proof for resend and address correction. Form fields, documents and link tokens are kept out of browser storage. Client validation is for usability; the backend validates independently. The backend returns success only after application persistence. Terms must be accepted; applicants receive no Fleet session or credentials at submission.
 
 ## Admin handoff
 
-No company model, route or admin company view existed. A dedicated MongoDB collection and super-admin review endpoints were added. Company applications are separate from driver pre-registration and dual-control action requests. No full admin review UI or approval actions were added. The existing admin app still needs a company applications view consuming the protected queue; later approval work must create the company account, link accountId and send credentials to companyEmail. Vehicle and driver enrollment remain separate. Email verification is not implemented; emailVerifiedAt is reserved for a future gate.
+No company model, route or admin company view existed. A dedicated MongoDB collection and super-admin review endpoints were added. Company applications are separate from driver pre-registration and dual-control action requests. No full admin review UI or approval actions were added. The existing admin app still needs a company applications view consuming the protected queue; later approval work must create the company account, link accountId and send credentials to companyEmail. Vehicle and driver enrollment remain separate. The review list and document routes hold open applications until `emailVerifiedAt` is set. See the backend Fleet registration guide for the admin integration contract.
 
 ## Checks
 
@@ -36,7 +37,7 @@ Run `npm test`, `npm run lint` and `npm run build` (includes `tsc -b`). Backend:
 
 ## Registration dialog amendment
 
-CompanyRegistrationDialog uses the existing Radix Dialog for modal focus trapping, Escape/overlay handling and body scroll locking. It sets an accessible title/description and restores the originating button's focus (falls back to the hero button for direct query links). CompanyRegistrationForm retains the same fields and API. React Hook Form with zodResolver now handles the fields, file values, agreement, dirty state, submission state and field/server errors. shadcn Field/FieldSet/FieldLegend, Input, NativeSelect, Checkbox and Alert components provide the controls and error presentation. Header and action footer remain outside the scrolling form body; the dialog is full viewport on mobile and capped at 700px on desktop. Unsaved input invokes a shadcn AlertDialog discard confirmation on close, Cancel, Escape and overlay attempts. Closure is disabled while submitting to avoid losing the request result. Successful submission replaces the form within the dialog. No draft data is saved to browser storage. Reduced-motion users get no dialog/overlay animation.
+CompanyRegistrationDialog uses the existing Radix Dialog for modal focus trapping, Escape/overlay handling and body scroll locking. It sets an accessible title/description and restores the originating button's focus (falls back to the hero button for direct query links). CompanyRegistrationForm retains the same fields and API. React Hook Form with zodResolver now handles the fields, file values, agreement, dirty state, submission state and field/server errors. shadcn Field/FieldSet/FieldLegend, Input, NativeSelect, Checkbox and Alert components provide the controls and error presentation. Header and action footer remain outside the scrolling form body; the dialog is full viewport on mobile and capped at 700px on desktop. Unsaved input invokes a shadcn AlertDialog discard confirmation on close, Cancel, Escape and overlay attempts. Closure is disabled while submitting to avoid losing the request result. Successful submission opens the verification notice. No draft data is saved to browser storage. Reduced-motion users get no dialog/overlay animation.
 
 The hero matches About Us height, padding, alignment, headline/subtext and rounded CTA treatment; no reusable cross-page hero existed. Sections alternate background, muted, card and primary-tinted surfaces with border separators. The received amendment ended at “separate sections with”; simple borders are the current separator assumption.
 

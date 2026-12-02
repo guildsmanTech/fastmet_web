@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FieldGroup, FieldSet, FieldLegend } from "@/components/ui/field";
 import { fleetApplicationsUrl, submitFleetApplication } from "@/api/fleetApplications";
+import { storeRegistrationSession } from "@/lib/fleetRegistrationSession";
+import { useNavigate } from "react-router-dom";
 import {
   AgreementField,
   BusinessTypeField,
@@ -25,7 +27,6 @@ interface CompanyRegistrationFormProps {
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
-  onSuccessChange: (success: boolean) => void;
 }
 const defaults: FleetFormInput = {
   companyName: "",
@@ -95,7 +96,6 @@ export default function CompanyRegistrationForm({
   onClose,
   onDirtyChange,
   onBusyChange,
-  onSuccessChange,
 }: Readonly<CompanyRegistrationFormProps>) {
   const form = useForm<FleetFormInput, unknown, FleetFormOutput>({
     resolver: zodResolver(fleetApplicationFormSchema),
@@ -113,8 +113,7 @@ export default function CompanyRegistrationForm({
   const selectedFiles = useWatch({ control: form.control, name: [...fleetFileFields] });
   const [activeSection, setActiveSection] = useState(1);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [success, setSuccess] = useState(false);
-  const successRef = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
   const captchaRef = useRef<ReCAPTCHA>(null);
   const captchaSection = useRef<HTMLDivElement>(null);
   const [captchaSize, setCaptchaSize] = useState<"normal" | "compact" | null>(null);
@@ -140,24 +139,21 @@ export default function CompanyRegistrationForm({
     const observer = new ResizeObserver(fitWidget);
     observer.observe(section);
     return () => observer.disconnect();
-  }, [success]);
+  }, []);
   useLayoutEffect(() => {
     // Track files separately because React Hook Form's dirty check can miss File objects.
-    onDirtyChange(!success && (isDirty || selectedFiles.some(Boolean)));
-  }, [isDirty, onDirtyChange, selectedFiles, success]);
+    onDirtyChange(isDirty || selectedFiles.some(Boolean));
+  }, [isDirty, onDirtyChange, selectedFiles]);
   useEffect(() => {
     onBusyChange(isSubmitting);
   }, [isSubmitting, onBusyChange]);
   useEffect(() => {
-    if (success) successRef.current?.focus();
-  }, [success]);
-  useEffect(() => {
     const container = scrollRef.current;
-    if (!container || success) return;
+    if (!container) return;
     const update = () => setActiveSection(getActiveSection(container));
     container.addEventListener("scroll", update, { passive: true });
     return () => container.removeEventListener("scroll", update);
-  }, [success]);
+  }, []);
   function jumpToSection(number: number) {
     const container = scrollRef.current;
     const section = container?.querySelector(`#fleet-section-${number}`);
@@ -190,8 +186,11 @@ export default function CompanyRegistrationForm({
       const result = await submitFleetApplication(values, captcha);
       if (result.ok) {
         onDirtyChange(false);
-        setSuccess(true);
-        onSuccessChange(true);
+        if (storeRegistrationSession(result.receipt.registrationSession)) {
+          window.location.replace("/fleet/verify-email");
+        } else {
+          void navigate("/fleet/verify-email", { replace: true });
+        }
         return;
       }
       if (result.rateLimited) {
@@ -213,31 +212,6 @@ export default function CompanyRegistrationForm({
       setCaptcha(null);
     }
   }
-  if (success)
-    return (
-      <section className="fleet-success">
-        <div className="fleet-success-check"><Check aria-hidden="true" /></div>
-        {/* Link the result to the heading so it can be read when focus moves here. */}
-        <h2 ref={successRef} tabIndex={-1} aria-describedby="fleet-application-result">
-          Application received
-        </h2>
-        <p>
-          <output id="fleet-application-result">
-            We’ve received the application for <strong>{form.getValues("registeredBusinessName")}</strong>.
-            A FastMet admin will review it and email the decision to <strong>{form.getValues("companyEmail")}</strong>.
-          </output>
-        </p>
-        <div className="fleet-next-card">
-          <h3>What happens next</h3>
-          {[
-            ["We review your documents", "If corrections are required, you’ll sign in to view feedback and upload replacements."],
-            ["We email your sign-in details", "You’ll receive an initial password if your application is approved or corrections are required."],
-            ["You get full Fleet access", "The dashboard opens when FastMet approves your application."],
-          ].map(([title, description], i) => <div key={title} className="fleet-next-item"><span>{i + 1}</span><div><h4>{title}</h4><p>{description}</p></div></div>)}
-        </div>
-        <Button type="button" onClick={onClose} className="fleet-submit fleet-done">Done</Button>
-      </section>
-    );
   return (
     <FormProvider {...form}>
       <nav className="fleet-section-nav" aria-label="Application sections">
@@ -343,10 +317,10 @@ export default function CompanyRegistrationForm({
               <FileField name="birCertificate" label="BIR Certificate (Form 2303)" />
               <TextField
                 name="tin"
-                label="Tax Identification Number (TIN)"
+                label="Business TIN"
                 inputMode="numeric"
                 pattern="[0-9]{9}|[0-9]{12}|[0-9]{3}-[0-9]{3}-[0-9]{3}(-[0-9]{3})?"
-                hint="9 or 12 digits. Dashes between groups of three are accepted."
+                hint="Enter the TIN indicated on your BIR Certificate of Registration."
               />
             </FormSection>
             <FormSection
@@ -421,7 +395,7 @@ export default function CompanyRegistrationForm({
                   <p className="font-semibold">Too many application attempts</p>
                   <p className="mt-1 text-muted-foreground">{rateLimitMessage}</p>
                 </div>
-                <Popover.Close asChild><Button type="button" variant="outline" size="sm" className="mt-3">Dismiss</Button></Popover.Close>
+                <Popover.Close asChild><Button type="button" variant="outline" size="sm" className="mt-3 cursor-pointer">Dismiss</Button></Popover.Close>
               </Popover.Content>
             </Popover.Root>
           </div>

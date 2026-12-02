@@ -1,5 +1,17 @@
 {
-  "rewrites": [{"source": "/(.*)", "destination": "/"}],
+  "rewrites": [
+    {
+      "source": "/fleet",
+      "has": [{"type": "query", "key": "register", "value": "1"}],
+      "destination": "/fleet/register/index.html"
+    },
+    {"source": "/fleet", "destination": "/fleet/index.html"},
+    {
+      "source": "/fleet/:page(register|verify-email|confirm-email|awaiting-approval|terms)",
+      "destination": "/fleet/:page/index.html"
+    },
+    {"source": "/(.*)", "destination": "/"}
+  ],
   "git": {
     "deploymentEnabled": {
       "main": true,
