@@ -44,4 +44,32 @@ describe("Fleet verification requests", () => {
     expect(options.headers.get("Authorization")).toBe(`Bearer ${session}`);
     expect(JSON.parse(options.body)).toEqual({ email: "new@example.test" });
   });
+
+  it("preserves the company email conflict", async () => {
+    const state = "unavailable_address";
+    const message = "This value is already used by an active Fleet application.";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(
+      { success: false, state, message }, { status: 409 },
+    )));
+    await expect(confirmVerificationLink(token)).resolves.toEqual({ ok: false, state, message });
+  });
+
+  it("distinguishes an expired registration from an expired link", async () => {
+    const state = "registration_expired";
+    const message = "This registration has expired. Submit a new Fleet application to continue.";
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json(
+      { success: false, state, message }, { status: 410 },
+    ))).mockResolvedValueOnce(Response.json({ success: true, state }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(checkVerificationLink(token)).resolves.toEqual({ ok: true, data: { state } });
+    for (const result of await Promise.all([
+      confirmVerificationLink(token),
+      loadVerificationSession(session),
+      requestVerificationEmail({ token }),
+      requestVerificationEmail({ session }),
+    ])) {
+      expect(result).toEqual({ ok: false, state, message });
+    }
+  });
 });

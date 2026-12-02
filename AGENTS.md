@@ -163,6 +163,7 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 - Flow: `CompanyRegistrationDialog` → `CompanyRegistrationForm` (React Hook Form + `src/schemas/fleetRegistration.ts`) → `submitFleetApplication` in `src/api/fleetApplications.ts`.
 - It posts multipart to `POST /api/fleet/applications` with the v2 token in the `X-Captcha-Token` header. The backend verifies it before parsing the upload.
 - The receipt opens `/fleet/verify-email`. Links open `/fleet/confirm-email` and require an explicit confirmation POST before `/fleet/awaiting-approval`. Verification proof is separate from Fleet sign-in.
+- Unverified registrations expire after 30 days. The API's `registration_expired` state sends applicants back to `/fleet/register`, where they can reuse their Business TIN.
 - `vite.fleet-pages.ts` emits HTML metadata for direct Fleet requests. Keep transactional routes out of the sitemap and tracker-free.
 - Keep the field rules in step with the backend's `schema/fleet/applicationSchema.ts`.
 - Details: `docs/fleet-applications.md`.
