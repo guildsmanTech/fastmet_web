@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type SubmitEvent,
-  type ReactNode,
-} from "react";
+import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import {
   ArrowLeft,
   CircleHelp,
@@ -18,7 +11,7 @@ import {
   MailCheck,
   type LucideIcon,
 } from "lucide-react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import {Link, Navigate, useLocation, useNavigate} from "react-router-dom";
 import {
   checkVerificationLink,
   confirmVerificationLink,
@@ -31,16 +24,16 @@ import {
   clearRegistrationSession,
   readRegistrationSession,
 } from "@/lib/fleetRegistrationSession";
-import { cn } from "@/lib/utils";
-import { SUPPORT_EMAIL } from "@/helper/constant";
+import {cn} from "@/lib/utils";
+import {SUPPORT_EMAIL} from "@/helper/constant";
 import FleetMeta from "@/components/fleet/FleetMeta";
 import PageContainer from "@/components/PageContainer";
 import RegistrationProgress, {
   type RegistrationStage,
 } from "@/components/fleet/RegistrationProgress";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {Alert, AlertDescription} from "@/components/ui/alert";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
 import "@/components/fleet/company-registration.css";
 
 const noticePath = "/fleet/verify-email";
@@ -74,20 +67,20 @@ function VerificationPage({
 }>) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
+    heading.current?.focus({preventScroll: true});
   }, [title]);
 
   return (
-    <PageContainer className="fleet-verification max-w-2xl py-7 text-foreground md:max-w-2xl md:py-12">
+    <PageContainer className="max-w-2xl fleet-verification py-7 text-foreground md:max-w-2xl md:py-12">
       <FleetMeta title={title} noindex />
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
-        <Button asChild variant="ghost" className="-ms-2 px-2">
+      <div className="flex flex-wrap items-center justify-between mb-3 gap-x-4">
+        <Button asChild variant="ghost" className="px-2 -ms-2">
           <a href="/fleet">
             <ArrowLeft aria-hidden="true" />
             FastMet Fleet
           </a>
         </Button>
-        <Button asChild variant="ghost" className="-me-2 px-2">
+        <Button asChild variant="ghost" className="px-2 -me-2">
           <a href={`mailto:${SUPPORT_EMAIL}`}>
             <LifeBuoy aria-hidden="true" />
             Contact support
@@ -96,10 +89,10 @@ function VerificationPage({
       </div>
       <section
         aria-labelledby="fleet-verification-title"
-        className="rounded-lg border border-border bg-card text-card-foreground"
+        className="border rounded-lg border-border bg-card text-card-foreground"
       >
         <RegistrationProgress stage={stage} />
-        <div className="space-y-6 p-5 sm:p-8">
+        <div className="p-5 space-y-6 sm:p-8">
           <div className="space-y-3 text-center">
             <span
               className={cn(
@@ -120,7 +113,7 @@ function VerificationPage({
               {title}
             </h1>
             {description && (
-              <p className="mx-auto max-w-md leading-relaxed text-pretty text-muted-foreground">
+              <p className="max-w-md mx-auto leading-relaxed text-pretty text-muted-foreground">
                 {description}
               </p>
             )}
@@ -132,7 +125,7 @@ function VerificationPage({
   );
 }
 
-function LoadingStatus({ children }: Readonly<{ children: string }>) {
+function LoadingStatus({children}: Readonly<{children: string}>) {
   return (
     <p className="flex items-center gap-2 text-sm text-muted-foreground">
       <LoaderCircle
@@ -144,7 +137,7 @@ function LoadingStatus({ children }: Readonly<{ children: string }>) {
   );
 }
 
-function ErrorNotice({ message }: Readonly<{ message: string }>) {
+function ErrorNotice({message}: Readonly<{message: string}>) {
   return (
     <Alert variant="destructive">
       <AlertDescription>{message}</AlertDescription>
@@ -158,14 +151,14 @@ function VerificationSupport() {
       Use the browser you registered with to{" "}
       <Link
         to={noticePath}
-        className="font-semibold text-foreground underline underline-offset-4"
+        className="font-semibold underline text-foreground underline-offset-4"
       >
         request another link
       </Link>
       . If you no longer have access to it,{" "}
       <a
         href={`mailto:${SUPPORT_EMAIL}`}
-        className="font-semibold text-foreground underline underline-offset-4"
+        className="font-semibold underline text-foreground underline-offset-4"
       >
         contact FastMet support
       </a>
@@ -212,7 +205,7 @@ function useCooldown() {
     setDeadline(seconds ? Date.now() + seconds * 1000 : 0);
     setRemaining(seconds);
   }, []);
-  return { remaining, start };
+  return {remaining, start};
 }
 
 function remainingLabel(seconds: number) {
@@ -236,7 +229,7 @@ function VerificationNotice() {
   const emailInput = useRef<HTMLInputElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
-  const { remaining, start } = useCooldown();
+  const {remaining, start} = useCooldown();
 
   useEffect(() => {
     if (!session) return;
@@ -245,13 +238,14 @@ function VerificationNotice() {
       if (controller.signal.aborted) return;
       setLoading(false);
       if (!result.ok) {
-        if (result.state === "registration_expired") setRegistrationExpired(true);
+        if (result.state === "registration_expired")
+          setRegistrationExpired(true);
         else setError(result.message);
       } else if (result.data.state === "verified") {
         clearRegistrationSession();
         void navigate(awaitingPath, {
           replace: true,
-          state: { verified: true },
+          state: {verified: true},
         });
       } else {
         setPending(result.data);
@@ -288,7 +282,7 @@ function VerificationNotice() {
     }
     const delivery = result.data.delivery;
     start(result.data.retryAfterSeconds);
-    setPending({ ...pending, email: replacement ?? pending.email, delivery });
+    setPending({...pending, email: replacement ?? pending.email, delivery});
     setEditing(false);
     if (delivery === "sent")
       setMessage("A new verification link was sent. Use the latest email.");
@@ -298,7 +292,7 @@ function VerificationNotice() {
       );
   }
 
-  function submitCorrection(event: SubmitEvent<HTMLFormElement>) {
+  function submitCorrection(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void resend(email.trim().toLowerCase());
   }
@@ -338,15 +332,16 @@ function VerificationNotice() {
       {recovery && (
         <>
           <p className="text-sm text-muted-foreground">
-            You can apply again after the 30-day verification window ends. If you lose access sooner, contact FastMet support.
+            You can apply again after the 30-day verification window ends. If
+            you lose access sooner, contact FastMet support.
           </p>
           <RegistrationRestartLink />
         </>
       )}
       {pending ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-muted/70 px-4 py-2">
-            <dl className="min-w-0 grow basis-36 space-y-1 py-2">
+          <div className="flex flex-wrap items-center justify-between px-4 py-2 rounded-md gap-x-4 gap-y-1 bg-muted/70">
+            <dl className="min-w-0 py-2 space-y-1 grow basis-36">
               <dt className="text-xs text-muted-foreground">Company email</dt>
               <dd className="text-sm font-semibold wrap-anywhere">
                 {pending.email}
@@ -357,7 +352,7 @@ function VerificationNotice() {
                 ref={editButton}
                 type="button"
                 variant="ghost"
-                className="-ms-2 px-2 text-xs underline underline-offset-4 sm:ms-0"
+                className="px-2 text-xs underline -ms-2 underline-offset-4 sm:ms-0"
                 disabled={busy}
                 onClick={() => {
                   setEmail(pending.email);
@@ -458,7 +453,7 @@ const confirmationPresentation: Record<
     stage?: RegistrationStage;
   }
 > = {
-  loading: { title: "Confirm your email address", icon: Mail },
+  loading: {title: "Confirm your email address", icon: Mail},
   valid: {
     title: "Confirm your email address",
     description:
@@ -490,7 +485,7 @@ const confirmationPresentation: Record<
   },
 };
 
-function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
+function EmailConfirmation({linkToken}: Readonly<{linkToken: string}>) {
   const navigate = useNavigate();
   const [state, setState] = useState<LinkState | "loading">(
     linkToken ? "loading" : "invalid",
@@ -499,7 +494,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
   const [requested, setRequested] = useState(false);
-  const { remaining, start } = useCooldown();
+  const {remaining, start} = useCooldown();
 
   useEffect(() => {
     if (!linkToken) return;
@@ -520,7 +515,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
     setBusy(false);
     if (result.ok && result.data.state === "verified") {
       // A receipt may belong to a different application in this browser.
-      void navigate(awaitingPath, { replace: true, state: { verified: true } });
+      void navigate(awaitingPath, {replace: true, state: {verified: true}});
     } else if (!result.ok) {
       setError(result.message);
       if (result.state) setState(result.state);
@@ -531,7 +526,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
     if (busy || remaining) return;
     setBusy(true);
     setError("");
-    const result = await requestVerificationEmail({ token: linkToken });
+    const result = await requestVerificationEmail({token: linkToken});
     setBusy(false);
     if (!result.ok) {
       if (result.state === "registration_expired") {
@@ -592,7 +587,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
       )}
       {state === "verified" && (
         <Button asChild className="w-full">
-          <Link to={awaitingPath} state={{ verified: true }} replace>
+          <Link to={awaitingPath} state={{verified: true}} replace>
             View application status
           </Link>
         </Button>
@@ -622,7 +617,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
 }
 
 function AwaitingApproval() {
-  const { state } = useLocation();
+  const {state} = useLocation();
   if (state?.verified !== true) return <Navigate to={noticePath} replace />;
 
   return (
@@ -647,7 +642,7 @@ function AwaitingApproval() {
 }
 
 export default function FleetEmailVerification() {
-  const { pathname } = useLocation();
+  const {pathname} = useLocation();
   const path = pathname.replace(/\/$/, "");
   const [linkToken, setLinkToken] = useState(initialLinkToken);
   useEffect(() => {
