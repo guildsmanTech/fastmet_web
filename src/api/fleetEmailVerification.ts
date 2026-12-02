@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fleetApplicationsUrl } from "./fleetApplications";
 
 const base = `${fleetApplicationsUrl}/email-verification`;
-const stateSchema = z.enum(["valid", "expired", "invalid", "verified", "unavailable_address"]);
+const stateSchema = z.enum(["valid", "expired", "registration_expired", "invalid", "verified", "unavailable_address"]);
 const deliverySchema = z.enum(["pending", "sent", "failed"]);
 const pendingSchema = z.object({
   state: z.literal("pending"),

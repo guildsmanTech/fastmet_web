@@ -30,6 +30,17 @@ Use Node.js 24.x in deployment and CI environments as well. npm normally warns
 about incompatible Node.js versions; the engines declaration does not switch
 Node.js automatically.
 
+## Fleet registration
+
+Verify your company email within 30 days of applying. Verification links expire
+after 24 hours, but you can request another link or correct the email from
+the browser you used to apply while the registration is still open.
+
+If the 30-day window ends before you verify, start a new application at
+`/fleet/register` with the same Business TIN and your current company email.
+If you lose access to the original browser or inbox before then, contact FastMet
+support.
+
 ## Vite template reference
 
 # React + TypeScript + Vite

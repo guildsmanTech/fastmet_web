@@ -50,6 +50,15 @@ describe("Fleet submissions", () => {
       fieldErrors: [{ name: "tin", message: "Enter 9 or 12 digits." }],
     });
   });
+  it("maps a duplicate Business TIN at submission to its field", async () => {
+    const message = "This Business TIN is already used by an active Fleet application.";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      success: false, message, errors: [{ field: "tin", message }],
+    }, { status: 409 })));
+    expect(await submitFleetApplication(values(), "test-captcha")).toEqual({
+      ok: false, message, fieldErrors: [{ name: "tin", message }],
+    });
+  });
   it.each(["not JSON", JSON.stringify({ message: 123 }), JSON.stringify({})])("handles malformed server responses", async (body) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 503 })));
     expect(await submitFleetApplication(values(), "test-captcha")).toEqual({ ok: false, message: "Unable to submit your application. Please try again.", fieldErrors: [] });

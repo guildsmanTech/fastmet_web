@@ -174,6 +174,26 @@ function VerificationSupport() {
   );
 }
 
+function RegistrationRestartLink() {
+  return (
+    <Button asChild className="w-full">
+      <a href="/fleet/register">Start a new Fleet application</a>
+    </Button>
+  );
+}
+
+function ExpiredRegistration() {
+  return (
+    <VerificationPage
+      title="Your Fleet registration has expired"
+      description="The 30-day email verification window has ended. You can apply again with the same Business TIN."
+      icon={Clock}
+    >
+      <RegistrationRestartLink />
+    </VerificationPage>
+  );
+}
+
 function useCooldown() {
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -205,6 +225,7 @@ function VerificationNotice() {
   const navigate = useNavigate();
   const [session] = useState(readRegistrationSession);
   const [pending, setPending] = useState<PendingVerification | null>(null);
+  const [registrationExpired, setRegistrationExpired] = useState(false);
   const [loading, setLoading] = useState(Boolean(session));
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -224,7 +245,8 @@ function VerificationNotice() {
       if (controller.signal.aborted) return;
       setLoading(false);
       if (!result.ok) {
-        setError(result.message);
+        if (result.state === "registration_expired") setRegistrationExpired(true);
+        else setError(result.message);
       } else if (result.data.state === "verified") {
         clearRegistrationSession();
         void navigate(awaitingPath, {
@@ -256,6 +278,10 @@ function VerificationNotice() {
     });
     setBusy(false);
     if (!result.ok) {
+      if (result.state === "registration_expired") {
+        setRegistrationExpired(true);
+        return;
+      }
       setError(result.message);
       if (result.retryAfterSeconds) start(result.retryAfterSeconds);
       return;
@@ -278,6 +304,7 @@ function VerificationNotice() {
   }
 
   const recovery = !pending && !loading;
+  if (registrationExpired) return <ExpiredRegistration />;
 
   return (
     <VerificationPage
@@ -307,6 +334,14 @@ function VerificationNotice() {
         >
           Check again
         </Button>
+      )}
+      {recovery && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            You can apply again after the 30-day verification window ends. If you lose access sooner, contact FastMet support.
+          </p>
+          <RegistrationRestartLink />
+        </>
       )}
       {pending ? (
         <>
@@ -415,7 +450,7 @@ function VerificationNotice() {
 }
 
 const confirmationPresentation: Record<
-  LinkState | "loading",
+  Exclude<LinkState, "registration_expired"> | "loading",
   {
     title: string;
     description?: string;
@@ -499,6 +534,10 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
     const result = await requestVerificationEmail({ token: linkToken });
     setBusy(false);
     if (!result.ok) {
+      if (result.state === "registration_expired") {
+        setState(result.state);
+        return;
+      }
       setError(result.message);
       if (result.retryAfterSeconds) start(result.retryAfterSeconds);
     } else {
@@ -517,6 +556,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
   } else if (remaining > 0) {
     resendLabel = `Try again in ${remainingLabel(remaining)}`;
   }
+  if (state === "registration_expired") return <ExpiredRegistration />;
 
   return (
     <VerificationPage {...confirmationPresentation[state]}>
