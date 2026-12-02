@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -17,11 +17,11 @@ import "./company-registration.css";
 import CompanyRegistrationForm from "./CompanyRegistrationForm";
 
 export default function CompanyRegistrationDialog() {
-  const [params, setParams] = useSearchParams();
-  const open = params.get("register") === "1";
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const open = pathname.replace(/\/$/, "") === "/fleet/register" || new URLSearchParams(search).get("register") === "1";
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [success, setSuccess] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const closeInvoker = useRef<HTMLElement | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -38,14 +38,7 @@ export default function CompanyRegistrationDialog() {
   function closeApplication() {
     setConfirmDiscard(false);
     setDirty(false);
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        next.delete("register");
-        return next;
-      },
-      { replace: true },
-    );
+    void navigate("/fleet", { replace: true, preventScrollReset: true });
   }
   return (
     <Dialog
@@ -56,7 +49,7 @@ export default function CompanyRegistrationDialog() {
     >
       <DialogContent
         showCloseButton={false}
-        className={`fleet-registration ${success ? "fleet-registration--success" : ""}`}
+        className="fleet-registration"
         onPointerDownOutside={(event) => {
           // Only the registration backdrop should request dismissal.
           const target = event.target;
@@ -65,7 +58,6 @@ export default function CompanyRegistrationDialog() {
           }
         }}
         onOpenAutoFocus={() => {
-          setSuccess(false);
           const active = document.activeElement;
           trigger.current =
             active instanceof HTMLElement && active !== document.body ? active : null;
@@ -80,11 +72,11 @@ export default function CompanyRegistrationDialog() {
         }}
       >
         <div className="fleet-sheet-handle" aria-hidden="true" />
-        <header className={success ? "sr-only" : "fleet-registration-header"}>
+        <header className="fleet-registration-header">
           <DialogTitle className="fleet-registration-title">Register your company</DialogTitle>
           <DialogDescription className="fleet-registration-description">
-            <span className="fleet-desktop-description">Add your business details and documents. We’ll review your application before creating your account. No password needed.</span>
-            <span className="fleet-mobile-description">No password needed. A FastMet admin reviews your application first.</span>
+            <span className="fleet-desktop-description">Add your business details and documents. We’ll ask you to verify your company email before we begin reviewing your application.</span>
+            <span className="fleet-mobile-description">Verify your company email after you submit your application.</span>
           </DialogDescription>
         </header>
         <Button type="button" variant="outline" size="icon" onClick={requestClose}
@@ -95,10 +87,10 @@ export default function CompanyRegistrationDialog() {
           onClose={requestClose}
           onDirtyChange={setDirty}
           onBusyChange={setBusy}
-          onSuccessChange={setSuccess}
         />
         <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
           <AlertDialogContent
+            className="fleet-registration-discard"
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               if (closeInvoker.current?.isConnected) closeInvoker.current.focus();

@@ -25,8 +25,7 @@ const router = createBrowserRouter([
     children: [
       {index: true, element: <Home />},
       {path: "/fleet", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
-      // Older registration links open the application dialog on the Fleet page.
-      {path: "/fleet/register", element: <Navigate to="/fleet?register=1" replace />},
+      {path: "/fleet/register", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
       {path: "/fleet/terms", lazy: async () => ({Component: (await import("./pages/fleet/Terms")).default})},
       {path: "/partner-driver", element: <PartnerDriver />},
       {path: "/delivery-services", element: <DeliveryServices />},
@@ -63,6 +62,14 @@ const router = createBrowserRouter([
       // Subscription access is temporarily disabled, including payment results.
       {path: "/subscription/*", element: <Navigate to="/" replace />},
     ],
+  },
+  {
+    element: <RootLayout fleetRegistrationStatus />,
+    errorElement: <ErrorBoundary />,
+    children: ["/fleet/verify-email", "/fleet/confirm-email", "/fleet/awaiting-approval"].map((path) => ({
+      path,
+      lazy: async () => ({Component: (await import("./pages/fleet/EmailVerification")).default}),
+    })),
   },
   // Public share-link tracking page: no site chrome, unlisted, noindex.
   // Lazy so its map + socket code stays out of the main site bundle.

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import PageContainer from "@/components/PageContainer";
 import FleetMeta from "@/components/fleet/FleetMeta";
+import { fleetTerms } from "@/components/fleet/fleetMetadata";
 const sections = [
   [
     "Eligibility and authority",
@@ -42,11 +43,7 @@ const sections = [
 export default function Terms() {
   return (
     <PageContainer className="max-w-5xl pt-32 pb-20">
-      <FleetMeta
-        title="Fleet Terms and Conditions"
-        description="Draft terms for FastMet Fleet company applications, verification and account responsibility."
-        path="/fleet/terms"
-      />
+      <FleetMeta {...fleetTerms} />
       <header className="space-y-4 mb-10">
         <Link to="/fleet" className="underline">
           FastMet Fleet
@@ -96,9 +93,9 @@ export default function Terms() {
           </section>
         ))}
       </article>
-      <Link to="/fleet?register=1" className="inline-block mt-12 font-semibold underline">
+      <a href="/fleet/register" className="inline-block mt-12 font-semibold underline">
         Return to company registration
-      </Link>
+      </a>
     </PageContainer>
   );
 }

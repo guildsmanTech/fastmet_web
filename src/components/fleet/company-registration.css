@@ -87,21 +87,7 @@ body:has(> .fleet-registration[data-state="open"]:not([aria-hidden="true"]))
 .fleet-registration .fleet-submit:hover { background: #ffb453; }
 .fleet-registration .fleet-cancel { border: 1px solid transparent; background: transparent; font-weight: 500; }
 .fleet-submit svg { width: 20px; height: 20px; }
-.fleet-registration--success { width: min(620px, calc(100vw - 48px)); }
-.fleet-success { overflow-y: auto; overscroll-behavior: contain; padding: 44px 36px 32px; text-align: center; }
-.fleet-success-check { margin: 5px auto 22px; width: 56px; height: 56px; border-radius: 50%; background: #e6f6ec; display: grid; place-items: center; color: #19814e; }
-.fleet-success-check svg { width: 40px; height: 40px; }
-.fleet-success h2 { color: var(--fleet-navy); font-size: 1.75rem; line-height: 1.25; font-weight: 600; }
-.fleet-success > p { color: #5b687c; font-size: 1rem; line-height: 1.6; margin-top: 16px; overflow-wrap: anywhere; }
-.fleet-success strong { color: #233041; font-weight: 600; }
-.fleet-next-card { text-align: left; border: 0; background: #fff8f0; border-radius: 10px; padding: 24px; margin: 45px 0 35px; }
-.fleet-next-card > h3 { font-size: .875rem; font-weight: 600; color: var(--fleet-muted); margin-bottom: 24px; }
-.fleet-next-item { display: flex; align-items: flex-start; gap: 14px; margin-top: 20px; }
-.fleet-next-item > span { display: grid; place-items: center; flex-shrink: 0; width: 20px; height: 24px; color: var(--fleet-muted); font-weight: 700; }
 .is-ready .fleet-upload-copy > span { color: #177a47; }
-.fleet-next-item h4 { color: var(--fleet-navy); font-weight: 600; font-size: 1rem; }
-.fleet-next-item p { margin-top: 5px; color: #5b687c; font-size: .875rem; line-height: 1.6; }
-.fleet-done { min-width: 130px; }
 @media (max-width: 639px) {
   .fleet-registration { top: auto; bottom: 0; left: 0; transform: none; translate: none; width: 100%; max-width: 100%; max-height: calc(100dvh - 32px); border-radius: 26px 26px 0 0; }
   .fleet-sheet-handle { display: block; width: 40px; height: 4px; border-radius: 4px; background: #d8cec0; margin: 10px auto 0; flex-shrink: 0; }
@@ -135,13 +121,6 @@ body:has(> .fleet-registration[data-state="open"]:not([aria-hidden="true"]))
   .fleet-footer-actions { flex-direction: column-reverse; width: 100%; gap: 5px; }
   .fleet-footer-actions > button { width: 100%; min-height: 48px; font-size: .9375rem; }
   .fleet-registration .fleet-cancel { border-color: transparent; min-height: 48px; padding: 8px 20px; }
-  .fleet-success { padding: 35px 20px 25px; }
-  .fleet-success h2 { font-size: 1.5rem; }
-  .fleet-success > p { font-size: 1rem; }
-  .fleet-next-card { padding: 20px; margin: 24px 0; }
-  .fleet-success-check { width: 56px; height: 56px; }
-  .fleet-next-item { gap: 12px; }
-  .fleet-next-item h4, .fleet-next-item p { font-size: .875rem; }
 }
 @media (max-height: 650px) and (min-width: 640px) {
   .fleet-registration-header { padding-top: 20px; }
@@ -163,3 +142,24 @@ body:has(> .fleet-registration[data-state="open"]:not([aria-hidden="true"]))
 .fleet-registration select.fleet-control { padding-right: 36px; }
 
 .fleet-field[data-name=logo], .fleet-field[data-name=garageAddress], .fleet-field[data-name=companyEmail], .fleet-file-field, .fleet-field[data-name=tin], .fleet-agreement { grid-column: 1 / -1; }
+
+:where(.fleet-registration, .fleet-registration-discard, .fleet-verification) button:enabled,
+.fleet-registration .fleet-control:is(select):enabled,
+.fleet-registration .fleet-agreement-box a,
+.fleet-registration fieldset:enabled .fleet-agreement-box label,
+.fleet-registration fieldset:enabled .fleet-field:has(.fleet-file-input) [data-slot=field-label],
+.fleet-verification a,
+a[data-fleet-register] { cursor: pointer; }
+
+:where(.fleet-registration, .fleet-registration-discard, .fleet-verification) button:disabled,
+.fleet-registration .fleet-control:is(select):disabled,
+.fleet-registration fieldset:disabled .fleet-agreement-box label,
+.fleet-registration fieldset:disabled .fleet-field:has(.fleet-file-input) [data-slot=field-label] {
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+
+:where(.fleet-registration, .fleet-verification) button:disabled[aria-busy="true"],
+.fleet-registration form[aria-busy="true"] .fleet-submit { cursor: progress; }
+
+.fleet-verification [data-slot=button] { min-height: 44px; }

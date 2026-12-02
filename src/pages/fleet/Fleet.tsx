@@ -1,11 +1,12 @@
 import { Building2, Truck, Users, ShieldCheck, ClipboardList } from "lucide-react";
 import ClosingCallToAction from "@/components/ClosingCallToAction";
 import PageContainer from "@/components/PageContainer";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import CompanyRegistrationDialog from "@/components/fleet/CompanyRegistrationDialog";
 import fleetBackground from "@/assets/fleet/fleet_bg.jpg";
 import FleetMeta from "@/components/fleet/FleetMeta";
+import { fleetLanding, fleetPrivateTitles } from "@/components/fleet/fleetMetadata";
 const benefits = [
   [Building2, "One company account", "Keep your company's fleet operations together."],
   [Truck, "Vehicle management", "Add and manage your company's vehicles."],
@@ -19,6 +20,7 @@ const benefits = [
 ] as const;
 const applicationSteps = [
   ["Apply", "Submit your company details and business documents."],
+  ["Verify your email", "Open the verification link sent to your company email."],
   ["Admin review", "FastMet admins check your application and documents."],
   [
     "Get approved",
@@ -35,37 +37,27 @@ const applicationSteps = [
 ] as const;
 
 export default function Fleet() {
-  const [, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
+  const registration = pathname.replace(/\/$/, "") === "/fleet/register" || new URLSearchParams(search).get("register") === "1";
+
   const registerButton = (hero = false) => (
     <Button
+      asChild
       data-fleet-register
-      type="button"
-      onClick={() =>
-        setParams(
-          (previous) => {
-            const next = new URLSearchParams(previous);
-            next.set("register", "1");
-            return next;
-          },
-          { replace: true },
-        )
-      }
       className={
         hero
           ? "h-auto min-h-12 w-full rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground shadow-lg hover:bg-primary-hover sm:w-auto sm:px-6"
           : "h-auto min-h-12 rounded-full bg-secondary px-7 py-3 text-sm font-semibold text-white hover:bg-secondary/90 focus-visible:ring-secondary"
       }
     >
-      Register your company
+      <Link to="/fleet/register">Register your company</Link>
     </Button>
   );
   return (
     <div className="text-foreground">
-      <FleetMeta
-        title="FastMet Fleet"
-        description="A company account for trucking and logistics businesses managing their own vehicles, drivers, bookings and dispatch."
-        path="/fleet"
-      />
+      {registration
+        ? <FleetMeta title={fleetPrivateTitles["/fleet/register"]} noindex />
+        : <FleetMeta {...fleetLanding} />}
       <section
         id="hero"
         className="relative flex min-h-dvh w-full items-center overflow-hidden bg-secondary pt-10 md:pt-0 px-3 md:px-0"

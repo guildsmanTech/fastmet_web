@@ -16,8 +16,13 @@ const errorResponse = z.object({
 });
 
 type FieldError = Readonly<{ name: keyof FleetFormInput; message: string }>;
+const registrationReceipt = z.object({
+  registrationSession: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  delivery: z.enum(["sent", "failed"]),
+});
+export type RegistrationReceipt = z.infer<typeof registrationReceipt>;
 type SubmissionResult =
-  | { ok: true }
+  | { ok: true; receipt: RegistrationReceipt }
   | { ok: false; message: string; fieldErrors: FieldError[]; rateLimited?: true; retryAfterSeconds?: number };
 
 function isFieldName(name: string): name is keyof FleetFormInput {
@@ -50,20 +55,31 @@ export async function submitFleetApplication(
 ): Promise<SubmissionResult> {
   const body = new FormData();
   for (const [name, value] of Object.entries(values)) {
-    if (value !== undefined) body.set(name, value instanceof File ? value : String(value));
+    if (typeof value === "string" || value instanceof File) {
+      body.set(name, value);
+    } else if (typeof value === "boolean") {
+      body.set(name, value ? "true" : "false");
+    }
   }
 
   try {
-    // The CAPTCHA goes in a header so the API can check it before reading the files.
     // Don't set Content-Type: fetch adds the multipart boundary.
     const response = await fetch(fleetApplicationsUrl, {
       method: "POST",
       headers: { "X-Captcha-Token": captcha },
       body,
     });
-    if (response.status === 201) return { ok: true };
 
     const payload: unknown = await response.json().catch(() => null);
+    if (response.status === 201) {
+      const receipt = registrationReceipt.safeParse(payload);
+      if (receipt.success) return { ok: true, receipt: receipt.data };
+      return {
+        ok: false,
+        message: "Your application was received. Check your company inbox for the verification link or contact FastMet support.",
+        fieldErrors: [],
+      };
+    }
     if (response.status === 429) {
       const parsed = errorResponse.safeParse(payload);
       return {
