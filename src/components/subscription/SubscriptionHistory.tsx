@@ -20,23 +20,28 @@ const STATUS_STYLE: Record<HistoryItem["status"], string> = {
   dismissed: "bg-gray-100 text-gray-700",
 };
 
+// Free rows that took effect: "Paid" would be wrong for them.
+const FREE_LABEL: Partial<Record<HistoryItem["source"], {label: string; style: string}>> = {
+  admin_grant: {label: "Complimentary", style: "bg-blue-100 text-blue-700"},
+  trial: {label: "Claimed", style: "bg-emerald-100 text-emerald-700"},
+};
+
 function StatusBadge({item}: {item: HistoryItem}) {
-  const complimentary =
-    item.source === "admin_grant" && item.status === "completed";
+  const free = item.status === "completed" ? FREE_LABEL[item.source] : undefined;
   return (
     <span
       className={cn(
         "inline-block px-2.5 py-1 text-[11px] font-semibold rounded-full whitespace-nowrap",
-        complimentary ? "bg-blue-100 text-blue-700" : STATUS_STYLE[item.status],
+        free ? free.style : STATUS_STYLE[item.status],
       )}
     >
-      {complimentary ? "Complimentary" : STATUS_LABEL[item.status]}
+      {free ? free.label : STATUS_LABEL[item.status]}
     </span>
   );
 }
 
 function amountLabel(item: HistoryItem) {
-  return item.source === "admin_grant" ? "Free" : formatPeso(item.amount);
+  return item.source === "checkout" ? formatPeso(item.amount) : "Free";
 }
 
 function coverage(item: HistoryItem) {

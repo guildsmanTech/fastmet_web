@@ -1,5 +1,8 @@
 export type SubscriptionPlanId = "days_15" | "month_1" | "year_1";
 
+/** Plan stored on a subscription row: a paid plan or the free trial. */
+export type SubscriptionRowPlan = SubscriptionPlanId | "trial";
+
 export type SubscriptionStatus = {
   enforced: boolean;
   launched: boolean;
@@ -22,7 +25,7 @@ export type PlanCard = {
 };
 
 export type CurrentPlan = {
-  plan: SubscriptionPlanId;
+  plan: SubscriptionRowPlan;
   label: string;
   startsOn: string;
   endsOn: string;
@@ -49,12 +52,15 @@ export type PlansResponse = {
 
 export type HistoryItem = {
   id: string;
-  plan: SubscriptionPlanId;
+  plan: SubscriptionRowPlan;
   label: string;
   /** "dismissed" = paid, but reviewed by the team and not applied. */
   status: "completed" | "pending" | "under_review" | "revoked" | "dismissed";
-  /** "admin_grant" = complimentary plan, nothing was paid. */
-  source: "checkout" | "admin_grant";
+  /**
+   * "admin_grant" = complimentary plan, "trial" = the one-time free trial the
+   * driver started in the app. Nothing was paid for either.
+   */
+  source: "checkout" | "admin_grant" | "trial";
   amount: number;
   originalAmount: number;
   discountPercent: number;
