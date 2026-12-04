@@ -20,6 +20,11 @@ export class QuoteApiError extends Error {
   }
 }
 
+// Above the server's own limits (captcha check 10s, Google Directions), so a
+// healthy request never hits it; a stuck server ends in an error, not an
+// endless spinner.
+const REQUEST_TIMEOUT_MS = 30_000;
+
 type ErrorBody = {message?: string; error?: string; code?: string};
 
 function messageFor(status: number, body: ErrorBody): string {
@@ -54,8 +59,15 @@ export async function fetchPublicQuote(
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      throw new QuoteApiError(
+        "Getting your price is taking too long. Please try again in a moment.",
+        0,
+      );
+    }
     throw new QuoteApiError(
       "Network error. Please check your connection and try again.",
       0,
