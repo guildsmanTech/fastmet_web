@@ -161,10 +161,13 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 
 **Fleet company applications (`/fleet`, `/fleet/register`):**
 - Flow: `CompanyRegistrationDialog` → `CompanyRegistrationForm` (React Hook Form + `src/schemas/fleetRegistration.ts`) → `submitFleetApplication` in `src/api/fleetApplications.ts`.
-- It posts multipart to `POST /api/fleet/applications` with the v2 token in the `X-Captcha-Token` header. The backend verifies it before parsing the upload.
+- The owner and representative are separate sections. Same as owner shows only the editable Position and omits the preserved independent representative fields and files from multipart. The backend derives the shared details and retains the original checklist for historical applications.
+- Review validates and summarizes the current draft before agreement and CAPTCHA. Only the final review action posts multipart to `POST /api/fleet/applications` with the v2 token in the `X-Captcha-Token` header. The backend verifies it before parsing the upload.
 - The receipt opens `/fleet/verify-email`. Links open `/fleet/confirm-email` and require an explicit confirmation POST before `/fleet/awaiting-approval`. Verification proof is separate from Fleet sign-in.
+- Opening email correction calls `POST /email-verification/change` with registration proof. The existing resend route accepts the replacement address. The API returns `429` with retry seconds for the existing warning styles.
 - Unverified registrations expire after 30 days. The API's `registration_expired` state sends applicants back to `/fleet/register`, where they can reuse their Business TIN.
 - `vite.fleet-pages.ts` emits HTML metadata for direct Fleet requests. Keep transactional routes out of the sitemap and tracker-free.
+- Dispatch, owner, and representative mobiles share the local `09` normalization rule. Review opens local document previews from the current draft.
 - Keep the field rules in step with the backend's `schema/fleet/applicationSchema.ts`.
 - Details: `docs/fleet-applications.md`.
 

@@ -30,7 +30,7 @@ export type LinkState = z.infer<typeof stateSchema>;
 export type PendingVerification = z.infer<typeof pendingSchema>;
 type VerificationResult<T> =
   | { ok: true; data: T }
-  | { ok: false; message: string; state?: LinkState; retryAfterSeconds?: number };
+  | { ok: false; message: string; state?: LinkState; rateLimited?: true; retryAfterSeconds?: number };
 
 async function request<T>(
   path: string,
@@ -53,6 +53,9 @@ async function request<T>(
     const parsed = schema.safeParse(payload);
     if (response.ok && parsed.success) return { ok: true, data: parsed.data };
     const error = failureSchema.safeParse(payload).data;
+    if (response.status === 429) {
+      return { ...error, ok: false, rateLimited: true, message: error?.message ?? "Too many verification requests. Please wait before trying again." };
+    }
     return { ...error, ok: false, message: error?.message ?? "Email verification is temporarily unavailable. Try again." };
   } catch {
     return { ok: false, message: "Unable to reach FastMet. Check your connection and try again." };
@@ -69,3 +72,6 @@ export const requestVerificationEmail = (proof: { session: string; email?: strin
   request("resend", resendSchema, "token" in proof
     ? { body: { token: proof.token } }
     : { session: proof.session, body: proof.email ? { email: proof.email } : {} });
+
+export const requestEmailChange = (session: string) =>
+  request("change", z.object({ success: z.literal(true) }), { session, body: {} });

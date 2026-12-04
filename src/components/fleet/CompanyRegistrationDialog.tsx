@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -15,11 +15,80 @@ import {
 } from "@/components/ui/alert-dialog";
 import "./company-registration.css";
 import CompanyRegistrationForm from "./CompanyRegistrationForm";
+import { cn } from "@/lib/utils";
 
 export default function CompanyRegistrationDialog() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const open = pathname.replace(/\/$/, "") === "/fleet/register" || new URLSearchParams(search).get("register") === "1";
+  const [reviewing, setReviewing] = useState(false);
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (!open) setReviewing(false);
+    else if (reviewing) titleRef.current?.focus({ preventScroll: true });
+  }, [open, reviewing]);
+
+  useLayoutEffect(() => {
+    if (!open || !dialog) return;
+
+    const mobile = window.matchMedia("(width < 640px)");
+    const viewport = window.visualViewport;
+    const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const originalViewport = viewportMeta?.content;
+    let frame = 0;
+
+    function updateViewport() {
+      if (!dialog) return;
+      // The software keyboard can shrink the visual viewport without changing dvh.
+      const visible = mobile.matches && viewport?.scale === 1
+        && viewport.height < window.innerHeight - 1;
+      if (!visible) {
+        dialog.style.removeProperty("--fleet-visible-height");
+        dialog.style.removeProperty("--fleet-visible-top");
+        return;
+      }
+      dialog.style.setProperty("--fleet-visible-height", `${viewport.height}px`);
+      dialog.style.setProperty("--fleet-visible-top", `${Math.max(0, viewport.offsetTop)}px`);
+
+      const focused = document.activeElement;
+      const scroller = dialog.querySelector<HTMLDivElement>(".fleet-form-scroll");
+      if (!(focused instanceof HTMLElement) || !scroller?.contains(focused)) return;
+      const field = focused.getBoundingClientRect();
+      const body = scroller.getBoundingClientRect();
+      if (field.top < body.top + 8) scroller.scrollTop += field.top - body.top - 8;
+      else if (field.bottom > body.bottom - 8) scroller.scrollTop += field.bottom - body.bottom + 8;
+    }
+
+    function scheduleViewportUpdate() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(updateViewport);
+    }
+
+    function setViewportFit() {
+      if (viewportMeta && originalViewport !== undefined) {
+        viewportMeta.content = mobile.matches
+          ? `${originalViewport}, viewport-fit=cover`
+          : originalViewport;
+      }
+      scheduleViewportUpdate();
+    }
+
+    setViewportFit();
+    mobile.addEventListener("change", setViewportFit);
+    viewport?.addEventListener("resize", scheduleViewportUpdate);
+    viewport?.addEventListener("scroll", scheduleViewportUpdate);
+    return () => {
+      mobile.removeEventListener("change", setViewportFit);
+      viewport?.removeEventListener("resize", scheduleViewportUpdate);
+      viewport?.removeEventListener("scroll", scheduleViewportUpdate);
+      window.cancelAnimationFrame(frame);
+      dialog.style.removeProperty("--fleet-visible-height");
+      dialog.style.removeProperty("--fleet-visible-top");
+      if (viewportMeta && originalViewport !== undefined) viewportMeta.content = originalViewport;
+    };
+  }, [open, dialog]);
+
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
@@ -37,6 +106,7 @@ export default function CompanyRegistrationDialog() {
   }
   function closeApplication() {
     setConfirmDiscard(false);
+    setReviewing(false);
     setDirty(false);
     void navigate("/fleet", { replace: true, preventScrollReset: true });
   }
@@ -48,6 +118,7 @@ export default function CompanyRegistrationDialog() {
       }}
     >
       <DialogContent
+        ref={setDialog}
         showCloseButton={false}
         className="fleet-registration"
         onPointerDownOutside={(event) => {
@@ -71,12 +142,17 @@ export default function CompanyRegistrationDialog() {
           target?.focus();
         }}
       >
-        <div className="fleet-sheet-handle" aria-hidden="true" />
         <header className="fleet-registration-header">
-          <DialogTitle className="fleet-registration-title">Register your company</DialogTitle>
-          <DialogDescription className="fleet-registration-description">
-            <span className="fleet-desktop-description">Add your business details and documents. We’ll ask you to verify your company email before we begin reviewing your application.</span>
-            <span className="fleet-mobile-description">Verify your company email after you submit your application.</span>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="md:text-xl">
+            {reviewing ? "Review your application" : "Register your company"}
+          </DialogTitle>
+          <DialogDescription className={cn("fleet-registration-description md:pt-0", reviewing && "pb-3 pt-1")}>
+            {reviewing ? "Check your details and documents before submitting. You’ll verify your company email next." : (
+              <>
+                <span className="fleet-desktop-description">Add your business details and documents. We’ll ask you to verify your company email before we begin reviewing your application.</span>
+                <span className="fleet-mobile-description">Verify your company email after you submit your application.</span>
+              </>
+            )}
           </DialogDescription>
         </header>
         <Button type="button" variant="outline" size="icon" onClick={requestClose}
@@ -84,6 +160,8 @@ export default function CompanyRegistrationDialog() {
           <X aria-hidden="true" />
         </Button>
         <CompanyRegistrationForm
+          reviewing={open && reviewing}
+          onReviewChange={setReviewing}
           onClose={requestClose}
           onDirtyChange={setDirty}
           onBusyChange={setBusy}

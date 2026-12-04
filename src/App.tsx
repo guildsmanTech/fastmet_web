@@ -11,6 +11,7 @@ import PartnerDriver from "./pages/PartnerDriver";
 import About from "./pages/About";
 import DeliveryServices from "./pages/DeliveryServices";
 import UserRegisterAppView from "./pages/app-view/UserRegister";
+import {fleetTerms} from "./components/fleet/fleetMetadata";
 import PrivacyPolicyPage from "./pages/legal/PrivacyPolicy";
 import TermsPage from "./pages/legal/Terms";
 import PrivacyPolicyPageAppView from "./pages/app-view/legal/PrivacyPolicyApp";
@@ -28,7 +29,7 @@ const router = createBrowserRouter([
       {index: true, element: <Home />},
       {path: "/fleet", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
       {path: "/fleet/register", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
-      {path: "/fleet/terms", lazy: async () => ({Component: (await import("./pages/fleet/Terms")).default})},
+      {path: "/fleet/terms", element: <Navigate to={fleetTerms.path} replace />},
       {path: "/partner-driver", element: <PartnerDriver />},
       {path: "/delivery-services", element: <DeliveryServices />},
       {path: "/about", element: <About />},

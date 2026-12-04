@@ -44,7 +44,7 @@ export function fleetPages(): Plugin {
         const page = path === fleetLanding.path && url.searchParams.get("register") === "1"
           ? "/fleet/register"
           : path;
-        if (page === fleetLanding.path || page === fleetTerms.path || Object.hasOwn(fleetPrivateTitles, page)) {
+        if (page === fleetLanding.path || page === fleetTerms.path || page === "/fleet/terms" || Object.hasOwn(fleetPrivateTitles, page)) {
           req.url = `${page}/index.html${url.search}`;
         }
         next();
@@ -62,6 +62,7 @@ export function fleetPages(): Plugin {
 
         const pages = [
           ...[fleetLanding, fleetTerms].map((page) => [page.path, publicMetadata(page)] as const),
+          ["/fleet/terms", publicMetadata(fleetTerms)] as const,
           ...Object.entries(fleetPrivateTitles).map(([path, title]) => [
             path, [`<title>${title} | FastMet Fleet</title>`, meta("robots", fleetNoindex), meta("referrer", "no-referrer")],
           ] as const),
