@@ -132,6 +132,8 @@ export async function verifySubscriptionEmailOtp(
 
 /** The session / checkout refusal for a driver whose phone isn't verified. */
 export const PHONE_NOT_VERIFIED_CODE = "PHONE_NOT_VERIFIED";
+/** The session / checkout refusal for a driver whose email isn't verified. */
+export const EMAIL_NOT_VERIFIED_CODE = "EMAIL_NOT_VERIFIED";
 
 export type WebSession = {
   token: string;

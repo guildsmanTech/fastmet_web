@@ -1,12 +1,13 @@
 import {useRef, useState} from "react";
 import PhoneInput from "react-phone-input-2";
 import ReCAPTCHA from "react-google-recaptcha";
-import {Loader2, ShieldCheck, Smartphone} from "lucide-react";
+import {Loader2, Mail, ShieldCheck, Smartphone} from "lucide-react";
 import OTPModal from "@/components/modals/OTPModal";
 import {Button} from "@/components/ui/button";
 import {OtpCountdown} from "@/components/ui/OtpCountdown";
 import {
   createWebSession,
+  EMAIL_NOT_VERIFIED_CODE,
   PHONE_NOT_VERIFIED_CODE,
   sendSubscriptionEmailOtp,
   sendSubscriptionOtp,
@@ -28,14 +29,18 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Website subscription login: a code by SMS to the driver's mobile number,
  * or (for drivers our SMS doesn't reach) by email to an address they
  * verified in the app. Either way the account needs a verified mobile number
- * before it can subscribe; the server refuses the session otherwise.
+ * and a verified email before it can subscribe; the server refuses the
+ * session otherwise and the app asks for both.
  */
 export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
   const [method, setMethod] = useState<LoginMethod>("phone");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [phoneNotVerified, setPhoneNotVerified] = useState(false);
+  // What the driver must verify in the app before subscribing.
+  const [verifyInApp, setVerifyInApp] = useState<"phone" | "email" | null>(
+    null,
+  );
   const [sending, setSending] = useState(false);
   const [sendRateLimit, setSendRateLimit] = useState<number | null>(null);
   const [otpOpen, setOtpOpen] = useState(false);
@@ -59,7 +64,7 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
 
   const sendOtp = async (): Promise<{error?: string}> => {
     setError("");
-    setPhoneNotVerified(false);
+    setVerifyInApp(null);
     if (!inputValid) {
       const message = isEmail
         ? "Enter a valid email address."
@@ -124,7 +129,9 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
         // and explain (not registered, not activated yet, phone not verified…).
         setOtpOpen(false);
         if (session.data.code === PHONE_NOT_VERIFIED_CODE) {
-          setPhoneNotVerified(true);
+          setVerifyInApp("phone");
+        } else if (session.data.code === EMAIL_NOT_VERIFIED_CODE) {
+          setVerifyInApp("email");
         } else {
           setError(
             session.data.message ||
@@ -173,7 +180,7 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
           {error}
         </p>
       )}
-      {phoneNotVerified && (
+      {verifyInApp === "phone" && (
         <div
           role="alert"
           className="flex gap-3 p-4 mt-4 text-amber-900 bg-amber-50 rounded-lg border border-amber-200"
@@ -187,6 +194,21 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
               Open the FastMet Driver app. It will ask you to verify your
               mobile number, by an SMS code or by texting a code to FastMet.
               Then log in here again to subscribe.
+            </p>
+          </div>
+        </div>
+      )}
+      {verifyInApp === "email" && (
+        <div
+          role="alert"
+          className="flex gap-3 p-4 mt-4 text-amber-900 bg-amber-50 rounded-lg border border-amber-200"
+        >
+          <Mail className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p className="text-sm font-semibold">Verify your email first</p>
+            <p className="mt-1 text-xs md:text-sm">
+              Open the FastMet Driver app. It will ask you to verify your email
+              with a code we send there. Then log in here again to subscribe.
             </p>
           </div>
         </div>
@@ -218,7 +240,7 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
               onClick={() => {
                 setMethod(value);
                 setError("");
-                setPhoneNotVerified(false);
+                setVerifyInApp(null);
               }}
               className={`py-2 text-sm font-semibold rounded-md cursor-pointer transition-colors ${
                 method === value
