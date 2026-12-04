@@ -7,7 +7,7 @@ The Fleet terms are a draft for team/legal review. Resolve all marked placeholde
 - `/fleet`: offering, benefits, approval flow and registration calls to action.
 - `/fleet/register`: the existing company application dialog. `/fleet?register=1` still opens it.
 - `/fleet/verify-email`, `/fleet/confirm-email`, and `/fleet/awaiting-approval`: the email verification notice, explicit confirmation, and review status. They share the existing registration styles and do not create a Fleet login.
-- `/fleet/terms`: separate draft terms and contents navigation. Existing Terms and FAQ are unchanged.
+- `/legal/privacy-policy/fleet`: draft Fleet Terms and Conditions in the shared legal layout. Registration opens the terms in a new tab to keep the application open. The former `/fleet/terms` URL redirects here.
 - Home has a static Fleet promotion linking to `/fleet`; no banner storage or dismissal is needed. Header and footer link Fleet; footer also links Fleet terms.
 - Uses existing Montserrat/Tailwind tokens, PageContainer, CTAButton, Button, Lucide, React Router, Helmet and Zod. New routes are lazy-loaded. Fleet pages suppress the existing reward popup. The existing `src/assets/fleet/fleet_bg.jpg` supplies the hero background (decorative, eager/high-priority, full-bleed cover). It has not been renamed or edited. The Fleet social image is derived from the existing dashboard illustration. React Hook Form and @hookform/resolvers are now direct dependencies; the lockfile includes them.
 - Two pre-existing lint errors were fixed by extracting service-area and badge variant constants into separate modules.

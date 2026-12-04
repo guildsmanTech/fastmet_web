@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useController, useFormContext } from "react-hook-form";
 import { Link } from "react-router-dom";
+import { fleetTerms } from "./fleetMetadata";
 import { Building2, Check, CircleAlert, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -533,7 +534,7 @@ export function AgreementField() {
           >
             I agree to the{" "}
             <Link
-              to="/fleet/terms"
+              to={fleetTerms.path}
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-4"

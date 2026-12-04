@@ -11,7 +11,7 @@ export const fleetLanding = {
 export const fleetTerms = {
   title: "Fleet Terms and Conditions | FastMet",
   description: "Draft terms for FastMet Fleet company applications, verification and account responsibility.",
-  path: "/fleet/terms",
+  path: "/legal/privacy-policy/fleet",
   image: `${fleetSite}/og-image.png`,
   imageAlt: "FastMet logo",
 };
