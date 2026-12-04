@@ -17,6 +17,8 @@ import PrivacyPolicyPageAppView from "./pages/app-view/legal/PrivacyPolicyApp";
 import TermsPageAppView from "./pages/app-view/legal/TermsApp";
 import DeleteAccountPage from "./pages/DeleteAccount";
 import GetQuotePage from "./pages/GetQuote";
+import SubscriptionPage from "./pages/Subscription";
+import SubscriptionResultPage from "./pages/SubscriptionResult";
 
 const router = createBrowserRouter([
   {
@@ -59,8 +61,13 @@ const router = createBrowserRouter([
       },
       {path: "/get-a-quote", element: <GetQuotePage />},
       {path: "/delete-account", element: <DeleteAccountPage />},
-      // Subscription access is temporarily disabled, including payment results.
-      {path: "/subscription/*", element: <Navigate to="/" replace />},
+      {
+        path: "/subscription",
+        children: [
+          {index: true, element: <SubscriptionPage />},
+          {path: "result", element: <SubscriptionResultPage />},
+        ],
+      },
     ],
   },
   {

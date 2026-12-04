@@ -34,39 +34,43 @@ export default function SubscriptionPage() {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <section className="pb-8 pt-6 bg-slate-50 md:py-12 lg:py-16 px-8 md:px-0">
-        <PageContainer className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16 lg:items-start py-20 px-0">
-          {/* Left column – Login / Dashboard */}
-          <div className="lg:col-span-6 order-2">
-            {session ? (
-              <SubscriptionDashboard
-                token={session.token}
-                firstName={session.firstName}
-                onLogout={clear}
-                onSessionExpired={handleSessionExpired}
-              />
-            ) : (
+      {session ? (
+        // Logged in: the dashboard takes the full width so the plans fit side by side.
+        <section className="pt-14 pb-12 bg-slate-50 md:pt-20 md:pb-16">
+          <PageContainer className="md:px-8">
+            <SubscriptionDashboard
+              token={session.token}
+              firstName={session.firstName}
+              onLogout={clear}
+              onSessionExpired={handleSessionExpired}
+            />
+          </PageContainer>
+        </section>
+      ) : (
+        <section className="pb-8 pt-6 bg-slate-50 md:py-12 lg:py-16 px-8 md:px-0">
+          <PageContainer className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16 lg:items-start py-20 px-0">
+            {/* Login: below the intro on mobile, right column on desktop */}
+            <div className="lg:col-span-6 order-2">
               <SubscriptionLogin notice={notice} onLoggedIn={handleLoggedIn} />
-            )}
-          </div>
+            </div>
 
-          {/* Right column – CTA text */}
-          <div className="order-1 lg:col-span-6 lg:pt-4">
-            <h1 className="text-3xl font-bold text-secondary md:text-4xl lg:text-5xl leading-tight">
-              Get started with your{" "}
-              <span className="text-primary">Driver Subscription</span>
-            </h1>
+            <div className="order-1 lg:col-span-6 lg:pt-4">
+              <h1 className="text-3xl font-bold text-secondary md:text-4xl lg:text-5xl leading-tight">
+                Get started with your{" "}
+                <span className="text-primary">Driver Subscription</span>
+              </h1>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-500 md:text-base">
-              Manage your FastMet partner-driver plan, see when it ends, and
-              subscribe or renew in just a few steps. Log in with the mobile
-              number or verified email of your driver account to view your active plan,
-              check remaining days, and choose a new subscription whenever
-              you’re ready.
-            </p>
-          </div>
-        </PageContainer>
-      </section>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-500 md:text-base">
+                Manage your FastMet partner-driver plan, see when it ends, and
+                subscribe or renew in just a few steps. Log in with the mobile
+                number or verified email of your driver account to view your active plan,
+                check remaining days, and choose a new subscription whenever
+                you’re ready.
+              </p>
+            </div>
+          </PageContainer>
+        </section>
+      )}
 
       <div className="pb-16 md:pb-20">
         <SubscriptionFaq />

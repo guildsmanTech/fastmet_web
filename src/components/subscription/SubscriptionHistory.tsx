@@ -91,7 +91,7 @@ export default function SubscriptionHistory({
       ) : (
         <>
           {/* Table: tablet and up */}
-          <div className="hidden overflow-hidden bg-white rounded-2xl border border-gray-200 md:block">
+          <div className="hidden overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-sm md:block">
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-gray-500 uppercase bg-gray-50">
                 <tr>
@@ -104,7 +104,7 @@ export default function SubscriptionHistory({
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id} className="border-t border-gray-100">
+                  <tr key={item.id} className="border-t border-gray-100 hover:bg-gray-50/60">
                     <td className="px-5 py-3 font-semibold text-secondary">
                       {item.label}
                     </td>
@@ -131,7 +131,7 @@ export default function SubscriptionHistory({
             {items.map((item) => (
               <div
                 key={item.id}
-                className="p-4 bg-white rounded-xl border border-gray-200"
+                className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm"
               >
                 <div className="flex gap-2 justify-between items-start">
                   <p className="font-semibold text-secondary">{item.label}</p>

@@ -1,4 +1,4 @@
-import {Check, Loader2, Sparkles, Tag} from "lucide-react";
+import {Check, Loader2, ShieldCheck, Sparkles, Tag} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {formatManilaDateTime, formatPeso} from "@/helper/subscription";
 import {cn} from "@/lib/utils";
@@ -37,10 +37,10 @@ function PlanCardView({
   return (
     <div
       className={cn(
-        "relative flex flex-col p-5 md:p-6 bg-white rounded-2xl border transition",
+        "relative flex flex-col p-5 md:p-6 lg:p-7 bg-white rounded-2xl border transition",
         card.bestValue
           ? "border-primary shadow-lg ring-1 ring-primary/30"
-          : "border-gray-200 shadow-sm",
+          : "border-gray-200 shadow-sm hover:shadow-md",
       )}
     >
       {card.bestValue && (
@@ -63,14 +63,19 @@ function PlanCardView({
         )}
       </div>
 
-      <div className="mt-5">
+      <div className="pb-5 mt-5 border-b border-gray-100">
         {hasDiscount && (
           <p className="text-sm text-gray-400 line-through">
             {formatPeso(card.originalPrice)}
           </p>
         )}
-        <p className="text-3xl md:text-4xl font-extrabold text-secondary">
-          {card.available ? formatPeso(card.finalPrice) : "—"}
+        <p className="flex items-baseline gap-1.5">
+          <span className="text-3xl md:text-4xl font-extrabold text-secondary">
+            {card.available ? formatPeso(card.finalPrice) : "—"}
+          </span>
+          {card.available && (
+            <span className="text-sm text-gray-500">/ {card.durationDays} days</span>
+          )}
         </p>
         {card.available && (
           <p className="mt-1 text-xs text-gray-500">
@@ -84,10 +89,6 @@ function PlanCardView({
           <Check className="size-4 text-primary shrink-0" />
           Full access to the FastMet driver app
         </li>
-        <li className="flex items-center gap-2">
-          <Check className="size-4 text-primary shrink-0" />
-          {card.durationDays} days of coverage
-        </li>
         {hasCurrentPlan && (
           <li className="flex items-center gap-2">
             <Check className="size-4 text-primary shrink-0" />
@@ -100,7 +101,7 @@ function PlanCardView({
         type="button"
         disabled={disabled || !card.available || busyPlan !== null}
         onClick={() => onSubscribe(card.plan)}
-        className="mt-auto w-full py-5 text-white cursor-pointer"
+        className="mt-auto w-full h-11 text-white cursor-pointer"
       >
         {busy ? (
           <span className="flex items-center gap-2">
@@ -119,13 +120,17 @@ function PlanCardView({
 export default function PlanCards({data, busyPlan, disabled, onSubscribe}: Props) {
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl md:text-2xl font-bold text-secondary">
-          Choose your plan
-        </h2>
-        <p className="text-xs md:text-sm text-gray-500">
-          The price shown is the exact amount you will pay. Payment is secure
-          through Xendit.
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl md:text-2xl font-bold text-secondary">
+            Choose your plan
+          </h2>
+          <p className="text-xs md:text-sm text-gray-500">
+            The price shown is the exact amount you will pay.
+          </p>
+        </div>
+        <p className="flex items-center self-start gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-full sm:self-auto">
+          <ShieldCheck className="size-4 text-green-600" /> Secure payment through Xendit
         </p>
       </div>
 
@@ -143,7 +148,7 @@ export default function PlanCards({data, busyPlan, disabled, onSubscribe}: Props
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 pt-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 pt-3 md:grid-cols-3 lg:gap-8">
         {data.plans.map((card) => (
           <PlanCardView
             key={card.plan}
