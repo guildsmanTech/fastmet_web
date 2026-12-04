@@ -23,6 +23,7 @@ import {
   checkVerificationLink,
   confirmVerificationLink,
   loadVerificationSession,
+  requestEmailChange,
   requestVerificationEmail,
   type LinkState,
   type PendingVerification,
@@ -144,10 +145,13 @@ function LoadingStatus({ children }: Readonly<{ children: string }>) {
   );
 }
 
-function ErrorNotice({ message }: Readonly<{ message: string }>) {
+function ErrorNotice({ message, remaining = 0 }: Readonly<{ message: string; remaining?: number }>) {
   return (
     <Alert variant="destructive">
-      <AlertDescription>{message}</AlertDescription>
+      <AlertDescription>
+        {message}
+        {remaining > 0 && <span role="timer"> Try again in {remainingLabel(remaining)}.</span>}
+      </AlertDescription>
     </Alert>
   );
 }
@@ -221,6 +225,15 @@ function remainingLabel(seconds: number) {
   return `${minutes}:${remainder}`;
 }
 
+const changeLimitWarning = "Too many email change requests. Please wait before requesting another change.";
+const verificationLimitWarning = "Too many verification requests. Please wait before trying again.";
+
+function getErrorCooldown(error: string, changeRemaining: number, verificationRemaining: number) {
+  if (error === changeLimitWarning) return changeRemaining;
+  if (error === verificationLimitWarning) return verificationRemaining;
+  return 0;
+}
+
 function VerificationNotice() {
   const navigate = useNavigate();
   const [session] = useState(readRegistrationSession);
@@ -237,6 +250,8 @@ function VerificationNotice() {
   const editButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
   const { remaining, start } = useCooldown();
+  const { remaining: changeRemaining, start: startChangeCooldown } = useCooldown();
+  const { remaining: replacementRemaining, start: startReplacementCooldown } = useCooldown();
 
   useEffect(() => {
     if (!session) return;
@@ -246,7 +261,10 @@ function VerificationNotice() {
       setLoading(false);
       if (!result.ok) {
         if (result.state === "registration_expired") setRegistrationExpired(true);
-        else setError(result.message);
+        else {
+          setError(result.rateLimited ? verificationLimitWarning : result.message);
+          if (result.retryAfterSeconds) start(result.retryAfterSeconds);
+        }
       } else if (result.data.state === "verified") {
         clearRegistrationSession();
         void navigate(awaitingPath, {
@@ -267,8 +285,25 @@ function VerificationNotice() {
     wasEditing.current = editing;
   }, [editing]);
 
+  async function beginEmailChange() {
+    if (!session || !pending || changeRemaining || busy) return;
+    setBusy(true);
+    setError("");
+    const result = await requestEmailChange(session);
+    setBusy(false);
+    if (result.ok) {
+      setEmail(pending.email);
+      setEditing(true);
+    } else if (result.state === "registration_expired") {
+      setRegistrationExpired(true);
+    } else {
+      setError(result.rateLimited ? changeLimitWarning : result.message);
+      if (result.retryAfterSeconds) startChangeCooldown(result.retryAfterSeconds);
+    }
+  }
+
   async function resend(replacement?: string) {
-    if (!session || !pending || remaining || busy) return;
+    if (!session || !pending || remaining || busy || (replacement !== undefined && replacementRemaining)) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -282,8 +317,11 @@ function VerificationNotice() {
         setRegistrationExpired(true);
         return;
       }
-      setError(result.message);
-      if (result.retryAfterSeconds) start(result.retryAfterSeconds);
+      setError(result.rateLimited ? verificationLimitWarning : result.message);
+      if (result.retryAfterSeconds) {
+        if (replacement === undefined) start(result.retryAfterSeconds);
+        else startReplacementCooldown(result.retryAfterSeconds);
+      }
       return;
     }
     const delivery = result.data.delivery;
@@ -303,24 +341,30 @@ function VerificationNotice() {
     void resend(email.trim().toLowerCase());
   }
 
-  const recovery = !pending && !loading;
   if (registrationExpired) return <ExpiredRegistration />;
+
+  const recovery = !pending && !loading;
+  const presentation = recovery
+    ? {
+        title: "Recover your registration",
+        description: "Open the verification link in your company inbox. To resend the link or correct the address, return to the browser you used to register.",
+        icon: CircleHelp,
+      }
+    : {
+        title: "Verify your email address",
+        description: "Verify your company email so FastMet can begin reviewing your application and send the decision to the right address.",
+        icon: Mail,
+      };
+  const verificationRemaining = Math.max(remaining, editing ? replacementRemaining : 0);
+  const errorRemaining = getErrorCooldown(error, changeRemaining, verificationRemaining);
 
   return (
     <VerificationPage
-      title={
-        recovery ? "Recover your registration" : "Verify your email address"
-      }
-      description={
-        recovery
-          ? "Open the verification link in your company inbox. To resend the link or correct the address, return to the browser you used to register."
-          : "Verify your company email so FastMet can begin reviewing your application and send the decision to the right address."
-      }
-      icon={recovery ? CircleHelp : Mail}
+      {...presentation}
       stage={pending ? "email" : undefined}
     >
       {loading && <LoadingStatus>Loading your registration…</LoadingStatus>}
-      {error && <ErrorNotice message={error} />}
+      {error && <ErrorNotice message={error} remaining={errorRemaining} />}
       {session && recovery && (
         <Button
           type="button"
@@ -358,11 +402,8 @@ function VerificationNotice() {
                 type="button"
                 variant="ghost"
                 className="-ms-2 px-2 text-xs underline underline-offset-4 sm:ms-0"
-                disabled={busy}
-                onClick={() => {
-                  setEmail(pending.email);
-                  setEditing(true);
-                }}
+                disabled={busy || changeRemaining > 0}
+                onClick={() => void beginEmailChange()}
               >
                 Change email
               </Button>
@@ -412,7 +453,7 @@ function VerificationNotice() {
                 <Button
                   type="submit"
                   className="w-full"
-                  disabled={busy || remaining > 0}
+                  disabled={busy || remaining > 0 || replacementRemaining > 0}
                   aria-busy={busy}
                 >
                   {busy ? "Sending…" : "Send verification link"}
@@ -507,13 +548,16 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
     void checkVerificationLink(linkToken, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       if (result.ok) setState(result.data.state);
-      else setError(result.message);
+      else {
+        setError(result.rateLimited ? verificationLimitWarning : result.message);
+        if (result.retryAfterSeconds) start(result.retryAfterSeconds);
+      }
     });
     return () => controller.abort();
-  }, [attempt, linkToken]);
+  }, [attempt, linkToken, start]);
 
   async function confirm() {
-    if (busy) return;
+    if (busy || remaining) return;
     setBusy(true);
     setError("");
     const result = await confirmVerificationLink(linkToken);
@@ -522,7 +566,8 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
       // A receipt may belong to a different application in this browser.
       void navigate(awaitingPath, { replace: true, state: { verified: true } });
     } else if (!result.ok) {
-      setError(result.message);
+      setError(result.rateLimited ? verificationLimitWarning : result.message);
+      if (result.retryAfterSeconds) start(result.retryAfterSeconds);
       if (result.state) setState(result.state);
     }
   }
@@ -538,7 +583,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
         setState(result.state);
         return;
       }
-      setError(result.message);
+      setError(result.rateLimited ? verificationLimitWarning : result.message);
       if (result.retryAfterSeconds) start(result.retryAfterSeconds);
     } else {
       setRequested(true);
@@ -561,7 +606,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
   return (
     <VerificationPage {...confirmationPresentation[state]}>
       {error && state !== "invalid" && state !== "unavailable_address" && (
-        <ErrorNotice message={error} />
+        <ErrorNotice message={error} remaining={error === verificationLimitWarning ? remaining : 0} />
       )}
       {state === "loading" &&
         (error ? (
@@ -584,7 +629,7 @@ function EmailConfirmation({ linkToken }: Readonly<{ linkToken: string }>) {
           type="button"
           className="w-full"
           onClick={() => void confirm()}
-          disabled={busy}
+          disabled={busy || remaining > 0}
           aria-busy={busy}
         >
           {busy ? "Verifying…" : "Verify email address"}

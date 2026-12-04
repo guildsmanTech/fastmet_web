@@ -3,6 +3,7 @@ import {
   checkVerificationLink,
   confirmVerificationLink,
   loadVerificationSession,
+  requestEmailChange,
   requestVerificationEmail,
 } from "@/api/fleetEmailVerification";
 
@@ -43,6 +44,16 @@ describe("Fleet verification requests", () => {
     expect(url).toMatch(/email-verification\/resend$/);
     expect(options.headers.get("Authorization")).toBe(`Bearer ${session}`);
     expect(JSON.parse(options.body)).toEqual({ email: "new@example.test" });
+  });
+
+  it("requests an email change with registration proof and handles a rate-limit warning", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ retryAfterSeconds: 30 }, { status: 429 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(requestEmailChange(session)).resolves.toMatchObject({ ok: false, rateLimited: true, retryAfterSeconds: 30 });
+    const [url, options] = fetchMock.mock.lastCall!;
+    expect(url).toMatch(/email-verification\/change$/);
+    expect(options.headers.get("Authorization")).toBe(`Bearer ${session}`);
+    expect(options.body).toBe("{}");
   });
 
   it("preserves the company email conflict", async () => {
