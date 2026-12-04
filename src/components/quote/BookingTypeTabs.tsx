@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import type { QuoteTab } from "@/types/quote";
 
 const TAB_LABELS: Record<QuoteTab, string> = {
-  asap: "ASAP",
-  schedule: "Scheduled",
+  regular: "Regular",
+  priority: "Priority",
   pooling: "Pooling",
 };
 
