@@ -2,16 +2,24 @@ import { describe, expect, it, vi } from "vitest";
 import { fleetApplicationFormSchema } from "@/schemas/fleetRegistration";
 import { validFleetApplication } from "@/__tests__/fixtures/fleetFixtures";
 import { fleetApplicationsUrl, submitFleetApplication } from "@/api/fleetApplications";
+import { normalizeFleetMobileEdit } from "@/lib/fleetMobile";
 
 vi.mock("@/helper/constant", () => ({ API_URL: "https://api.example.test" }));
 const values = () => fleetApplicationFormSchema.parse(validFleetApplication());
+const enterMobile = (value: string) => normalizeFleetMobileEdit(value, value.length, value.length)?.value;
 
 describe("Fleet submissions", () => {
   it("posts a CAPTCHA header and normalized application values in the multipart body", async () => {
     const receipt = { registrationSession: "a".repeat(43), delivery: "sent" };
     const fetchMock = vi.fn().mockResolvedValue(Response.json(receipt, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await submitFleetApplication(values(), "test-captcha")).toEqual({ ok: true, receipt });
+    const normalized = fleetApplicationFormSchema.parse({
+      ...validFleetApplication(),
+      dispatchPhone: enterMobile("123456789"),
+      ownerMobile: enterMobile("9175550141"),
+      repMobile: enterMobile("+63 (912) 345-6789"),
+    });
+    expect(await submitFleetApplication(normalized, "test-captcha")).toEqual({ ok: true, receipt });
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe(fleetApplicationsUrl);
     const request = new Request(url, options);
@@ -22,10 +30,30 @@ describe("Fleet submissions", () => {
     expect(body.has("captcha")).toBe(false);
     expect(body.get("companyEmail")).toBe("test@example.com");
     expect(body.get("tin")).toBe("001002003");
+    expect(body.get("ownerMobile")).toBe("09175550141");
+    expect(body.get("repMobile")).toBe("09123456789");
+    expect(body.get("dispatchPhone")).toBe("09123456789");
     expect(body.get("acceptTerms")).toBe("true");
     expect(body.get("logo")).toBeInstanceOf(File);
     expect(body.get("repGovernmentId")).toBeInstanceOf(File);
     expect(body.has("password")).toBe(false);
+  });
+  it("sends one owner ID and omits manual representative details while using the owner", async () => {
+    const input = validFleetApplication();
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ registrationSession: "a".repeat(43), delivery: "sent" }, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await submitFleetApplication(fleetApplicationFormSchema.parse({
+      ...input, ownerMobile: enterMobile("639175550141"), sameAsOwner: true,
+    }), "test-captcha");
+    const form = fetchMock.mock.calls[0][1].body as FormData;
+    expect(form.get("sameAsOwner")).toBe("true");
+    expect(form.get("ownerGovernmentId")).toBeInstanceOf(File);
+    expect(form.get("ownerMobile")).toBe("09175550141");
+    expect(form.get("repPosition")).toBe("Manager");
+    for (const field of ["repFirstName", "repLastName", "repMobile", "repAddress", "repGovernmentId", "authorizationLetter"]) {
+      expect(form.has(field)).toBe(false);
+    }
+    expect(input.repGovernmentId).toBeInstanceOf(File);
   });
   it("maps known server errors while ignoring unknown fields and non-text errors", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({

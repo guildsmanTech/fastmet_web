@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { API_URL } from "@/helper/constant";
 import {
-  fleetApplicationFormSchema,
+  fleetFieldRules,
+  independentRepresentativeFields,
   type FleetFormInput,
   type FleetFormOutput,
 } from "@/schemas/fleetRegistration";
@@ -26,7 +27,7 @@ type SubmissionResult =
   | { ok: false; message: string; fieldErrors: FieldError[]; rateLimited?: true; retryAfterSeconds?: number };
 
 function isFieldName(name: string): name is keyof FleetFormInput {
-  return Object.hasOwn(fleetApplicationFormSchema.shape, name);
+  return Object.hasOwn(fleetFieldRules.shape, name);
 }
 
 function readFailure(payload: unknown): SubmissionResult {
@@ -55,6 +56,7 @@ export async function submitFleetApplication(
 ): Promise<SubmissionResult> {
   const body = new FormData();
   for (const [name, value] of Object.entries(values)) {
+    if (values.sameAsOwner && independentRepresentativeFields.some((field) => field === name)) continue;
     if (typeof value === "string" || value instanceof File) {
       body.set(name, value);
     } else if (typeof value === "boolean") {
@@ -85,7 +87,7 @@ export async function submitFleetApplication(
       return {
         ok: false,
         rateLimited: true,
-        message: parsed.data?.message ?? "Too many application attempts. Please try again later.",
+        message: parsed.data?.message ?? "Too many registration attempts. Please wait before trying again.",
         fieldErrors: [],
         retryAfterSeconds: parsed.data?.retryAfterSeconds,
       };
