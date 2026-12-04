@@ -168,6 +168,8 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 - Keep the field rules in step with the backend's `schema/fleet/applicationSchema.ts`.
 - Details: `docs/fleet-applications.md`.
 
+**Get a Quote (`/get-a-quote`)** shows standard fares from `POST /api/public/quote` in three tabs: Regular and Priority (ASAP's sub-options) and Pooling. The backend never applies surge there, so the page says prices may be higher at busy times and are confirmed in the app.
+
 **Google Places (`src/lib/googlePlaces.ts`)** is used by Get a Quote autocomplete with a browser-restricted key (`VITE_GOOGLE_PLACES_BROWSER_KEY`). Keep the cost controls: session tokens, a 3-character minimum, and fetching only the `location` field.
 
 ## Environment

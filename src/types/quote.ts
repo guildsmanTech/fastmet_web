@@ -1,12 +1,12 @@
 export type QuoteCoords = {lat: number; lng: number};
 
-export type QuoteTab = "asap" | "schedule" | "pooling";
+export type QuoteTab = "regular" | "priority" | "pooling";
 
 export interface QuoteVariant {
   variantId: string;
   maxLoadKg: number;
-  asapPrice: number | null;
-  scheduledPrice: number | null;
+  regularPrice: number | null;
+  priorityPrice: number | null;
   poolingPrice: number | null;
 }
 
