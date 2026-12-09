@@ -1,5 +1,6 @@
 import {useMemo, useState} from "react";
-import {Helmet} from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import {pages} from "@/constants/pageMetadata";
 import PhoneInput from "react-phone-input-2";
 import {Loader2} from "lucide-react";
 import PageContainer from "@/components/PageContainer";
@@ -199,13 +200,7 @@ export default function DeleteAccountPage() {
 
   return (
     <div className="pt-8 bg-white">
-      <Helmet>
-        <title>Delete Account | FastMet</title>
-        <meta
-          name="description"
-          content="Request deletion of your FastMet account. See what personal data is deleted, what is retained for legal and accounting reasons, and how to cancel during the 30-day grace period."
-        />
-      </Helmet>
+      <PageMeta page={pages.deleteAccount} />
       <section className="py-8 bg-secondary md:py-12 lg:py-16">
         <PageContainer>
           <h1 className="mt-2 text-xl font-bold text-primary md:text-4xl">

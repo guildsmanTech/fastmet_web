@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Helmet } from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import { pages } from "@/constants/pageMetadata";
 import { Link } from "react-router-dom";
 import { Loader2, Route } from "lucide-react";
 import PageContainer from "@/components/PageContainer";
@@ -192,13 +193,7 @@ export default function GetQuotePage() {
 
   return (
     <div className="pt-8 bg-gray-50 min-h-dvh">
-      <Helmet>
-        <title>Get a Quote | FastMet</title>
-        <meta
-          name="description"
-          content="Enter your pickup and drop-off to see FastMet delivery prices for every vehicle and load size."
-        />
-      </Helmet>
+      <PageMeta page={pages.getQuote} />
 
       <section className="py-8 bg-secondary md:py-12">
         <PageContainer>

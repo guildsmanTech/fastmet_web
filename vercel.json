@@ -1,15 +1,20 @@
 {
   "rewrites": [
-    {
-      "source": "/fleet",
-      "has": [{"type": "query", "key": "register", "value": "1"}],
-      "destination": "/fleet/register/index.html"
-    },
-    {"source": "/fleet", "destination": "/fleet/index.html"},
-    {
-      "source": "/fleet/:page(register|verify-email|confirm-email|awaiting-approval|terms)",
-      "destination": "/fleet/:page/index.html"
-    },
+    {"source": "/about", "destination": "/about/index.html"},
+    {"source": "/partner-driver", "destination": "/partner-driver/index.html"},
+    {"source": "/delivery-services", "destination": "/delivery-services/index.html"},
+    {"source": "/user-register", "destination": "/user-register/index.html"},
+    {"source": "/get-a-quote", "destination": "/get-a-quote/index.html"},
+    {"source": "/delete-account", "destination": "/delete-account/index.html"},
+    {"source": "/blog", "destination": "/blog/index.html"},
+    {"source": "/legal/privacy-policy/user", "destination": "/legal/privacy-policy/user/index.html"},
+    {"source": "/legal/privacy-policy/driver", "destination": "/legal/privacy-policy/driver/index.html"},
+    {"source": "/legal/terms/user", "destination": "/legal/terms/user/index.html"},
+    {"source": "/legal/terms/driver", "destination": "/legal/terms/driver/index.html"},
+    {"source": "/subscription", "destination": "/subscription/index.html"},
+    {"source": "/subscription/result", "destination": "/subscription/result/index.html"},
+    {"source": "/track/:path*", "destination": "/track/index.html"},
+    {"source": "/app-view/:path*", "destination": "/app-view/index.html"},
     {"source": "/(.*)", "destination": "/"}
   ],
   "git": {

@@ -21,6 +21,7 @@ export interface IBlogPost {
 // Full post — used in blog detail
 export interface IBlogPostDetail extends IBlogPost {
   content: string;
+  updatedAt: string;
   cta?: {
     label: string;
     url: string;

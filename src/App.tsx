@@ -11,7 +11,8 @@ import PartnerDriver from "./pages/PartnerDriver";
 import About from "./pages/About";
 import DeliveryServices from "./pages/DeliveryServices";
 import UserRegisterAppView from "./pages/app-view/UserRegister";
-import {fleetTerms} from "./components/fleet/fleetMetadata";
+// Fleet is hidden until launch.
+// import {fleetTerms} from "./components/fleet/fleetMetadata";
 import PrivacyPolicyPage from "./pages/legal/PrivacyPolicy";
 import TermsPage from "./pages/legal/Terms";
 import PrivacyPolicyPageAppView from "./pages/app-view/legal/PrivacyPolicyApp";
@@ -27,9 +28,10 @@ const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
     children: [
       {index: true, element: <Home />},
-      {path: "/fleet", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
-      {path: "/fleet/register", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
-      {path: "/fleet/terms", element: <Navigate to={fleetTerms.path} replace />},
+      // Fleet is hidden until launch.
+      // {path: "/fleet", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
+      // {path: "/fleet/register", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
+      // {path: "/fleet/terms", element: <Navigate to={fleetTerms.path} replace />},
       {path: "/partner-driver", element: <PartnerDriver />},
       {path: "/delivery-services", element: <DeliveryServices />},
       {path: "/about", element: <About />},
@@ -71,14 +73,15 @@ const router = createBrowserRouter([
       },
     ],
   },
-  {
-    element: <RootLayout fleetRegistrationStatus />,
-    errorElement: <ErrorBoundary />,
-    children: ["/fleet/verify-email", "/fleet/confirm-email", "/fleet/awaiting-approval"].map((path) => ({
-      path,
-      lazy: async () => ({Component: (await import("./pages/fleet/EmailVerification")).default}),
-    })),
-  },
+  // Fleet is hidden until launch.
+  // {
+  //   element: <RootLayout fleetRegistrationStatus />,
+  //   errorElement: <ErrorBoundary />,
+  //   children: ["/fleet/verify-email", "/fleet/confirm-email", "/fleet/awaiting-approval"].map((path) => ({
+  //     path,
+  //     lazy: async () => ({Component: (await import("./pages/fleet/EmailVerification")).default}),
+  //   })),
+  // },
   // Public share-link tracking page: no site chrome, unlisted, noindex.
   // Lazy so its map + socket code stays out of the main site bundle.
   {

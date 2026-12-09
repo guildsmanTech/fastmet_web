@@ -9,7 +9,7 @@ type FleetMetaProps =
 export default function FleetMeta(props: Readonly<FleetMetaProps>) {
   useLayoutEffect(() => {
     // React 19 inserts the Helmet tags without adopting tags in Vite's static shell.
-    document.querySelectorAll("[data-fleet-static]").forEach((tag) => tag.remove());
+    document.querySelectorAll("[data-fleet-static], [data-page-static]").forEach((tag) => tag.remove());
   }, []);
 
   if (props.noindex) {

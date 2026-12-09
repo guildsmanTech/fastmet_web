@@ -107,7 +107,7 @@ End every task with this, and keep it short:
 - `npm run build`: type-check (`tsc -b`), then a production build to `dist/`.
 - `npm run lint`: ESLint over the repo.
 - `npm run preview`: serve the built `dist/`.
-- `npm test`: vitest (`src/__tests__/`: schemas and API wrappers, currently Fleet only). Single file: `npx vitest run src/__tests__/api/fleetApplications.test.ts`.
+- `npm test`: vitest (`src/__tests__/`: schemas, API wrappers, page metadata and the blog post middleware). Single file: `npx vitest run src/__tests__/api/fleetApplications.test.ts`.
 - Package manager is npm (Node 24). Don't regenerate `package-lock.json` unless `package.json` changed.
 
 Done means `npm test`, `npm run build` (which catches type errors) and `npm run lint` all pass.
@@ -120,7 +120,8 @@ React 19 + TypeScript + Vite 7. Supporting libraries:
 - TanStack Query
 - React Router v7 (data router)
 - Zod v4 for form validation
-- `react-helmet-async` for per-page SEO tags
+- `react-helmet-async` for per-page SEO tags (through `PageMeta`)
+- `@vercel/functions` for the blog post middleware (`next()`)
 
 Import alias `@/` → `src/`.
 
@@ -130,7 +131,7 @@ Theme colors are CSS variables exposed as Tailwind tokens (`bg-primary`, `hover:
 - **UI:** build from `src/components/ui/` (shadcn) and the existing page components (`PageContainer`, `ClosingCallToAction`, and others) before adding new ones.
 - **API calls:** go through `src/api/*.ts`. Each wrapper parses the backend envelope (`{ success, message, errors: [{ field, message }] }`) and returns a typed result. Components never call `fetch` directly.
 - **Form schemas** in `src/schemas/` mirror the backend's Zod rules (same limits and formats). Change both together.
-- **New public routes:** add a lazy route in `src/App.tsx`, a Helmet title and description, and an entry in `public/sitemap.xml`.
+- **New public routes:** add a lazy route in `src/App.tsx`, an entry in `pages` (`src/constants/pageMetadata.ts`) rendered with `<PageMeta>`, a rewrite in `vercel.json`, and a `public/sitemap.xml` entry if it's indexed. `src/__tests__/lib/pageRouting.test.ts` fails when these drift apart.
 - **Accessibility:** labels tied to inputs, errors linked with `aria-describedby`, focus moved to the first invalid field, keyboard-usable dialogs.
 
 ## Architecture
@@ -141,6 +142,13 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 - Routes under `RootLayout` get the site header, footer, scroll helpers and the `RewardModal`. The modal is hidden on `/legal`, `/blog`, `/delete-account`, `/subscription` and `/fleet` (see `src/layout/RootLayout.tsx`).
 - `/app-view/*` routes render **without** site chrome. They're embedded in the FastMet mobile apps' webviews (user registration, legal pages). When you change a page that has both a web and an app-view version, update both.
 - Legal pages take a `:type` param (e.g. `user` / driver) and render structured content from `src/constants/legal.ts` through `LegalContentRenderer`.
+
+**Page metadata (SEO and link previews).** Facebook, Messenger and other link previews don't run JavaScript, so each page's tags must be in its HTML.
+- `src/constants/pageMetadata.ts` holds every page's title, description, image and robots rule. `src/lib/pageHead.ts` turns an entry into head tags for both React and the HTML.
+- `vite.page-metadata.ts` writes home's tags into `index.html` and every other page into `<path>/index.html` at build. `vercel.json` rewrites each URL to its file; the catch-all stays last.
+- `middleware.ts` (Vercel Routing Middleware, `/blog/:slug` only) loads the post from `GET /api/blogs/:slug` and fills the same block in the built `index.html`. Missing post: 404 with noindex. Backend error or timeout: 503 with the plain page, so crawlers retry. If it can't load the page HTML, it falls back to the normal page with `next()`. It reads `VITE_API_URL` at request time. `npm run preview` doesn't run it.
+- `<PageMeta>` removes the tags written into the HTML (`data-page-static`) and sets the same ones through Helmet, because React 19 doesn't adopt existing head tags.
+- Hidden pages (`noindex: true`) get no canonical URL. `noTracking` also drops the Meta Pixel: `/track/*` and `/app-view/*` URLs carry share tokens and session ids. `index.html` checks the same paths at runtime.
 
 **Data layer:** `src/api/*.ts` are plain `fetch` wrappers against `${API_URL}`. `src/hooks/use*Queries.ts` wrap them in TanStack Query hooks. The global `QueryClient` uses `staleTime: Infinity` and `retry: 1`, so data is never refetched automatically; invalidate explicitly or set per-query options when freshness matters. Types live in `src/types/`, Zod schemas in `src/schemas/`.
 
@@ -159,7 +167,7 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 - Invisible v3 (`src/lib/recaptchaV3.ts`, `VITE_RECAPTCHA_V3_SITE_KEY`) on Get a Quote. v3 is preloaded in `RootLayout` and must inject its own `?render=` script even if v2 already defined `window.grecaptcha`.
 - Tokens are single-use, so fetch a fresh one for every submission.
 
-**Fleet company applications (`/fleet`, `/fleet/register`):**
+**Fleet company applications (`/fleet`, `/fleet/register`):** hidden until launch. Routes, links, the sitemap entries, the `/fleet` rewrites and the `fleetPages()` plugin are commented out (2026-12-09); the backend's Fleet routes are too.
 - Flow: `CompanyRegistrationDialog` → `CompanyRegistrationForm` (React Hook Form + `src/schemas/fleetRegistration.ts`) → `submitFleetApplication` in `src/api/fleetApplications.ts`.
 - The owner and representative are separate sections. Same as owner shows only the editable Position and omits the preserved independent representative fields and files from multipart. The backend derives the shared details and retains the original checklist for historical applications.
 - Review validates and summarizes the current draft before agreement and CAPTCHA. Only the final review action posts multipart to `POST /api/fleet/applications` with the v2 token in the `X-Captcha-Token` header. The backend verifies it before parsing the upload.
@@ -177,8 +185,8 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 
 ## Environment
 
-Required `VITE_*` vars (in `.env`): `VITE_API_URL`, `VITE_RECAPTCHA_SITE_KEY`, `VITE_RECAPTCHA_V3_SITE_KEY`, `VITE_GOOGLE_PLACES_BROWSER_KEY`, `VITE_SUPPORT_EMAIL`.
+Required `VITE_*` vars (in `.env`): `VITE_API_URL` (also read at request time by `middleware.ts`, so set it in Vercel for Preview and Production), `VITE_RECAPTCHA_SITE_KEY`, `VITE_RECAPTCHA_V3_SITE_KEY`, `VITE_GOOGLE_PLACES_BROWSER_KEY`, `VITE_SUPPORT_EMAIL`.
 
 ## Deployment
 
-Vercel (`vercel.json`) rewrites all paths to `/` for the SPA and auto-deploys only from the `main` and `dev` branches. `public/sitemap.xml` and `robots.txt` are static; update the sitemap when adding public routes. A page that calls a new backend route must not reach `main` before that backend change is in production.
+Vercel (`vercel.json`) rewrites each generated page to its `<path>/index.html` and everything else to `/` for the SPA, runs `middleware.ts` for blog posts, and auto-deploys only from the `main` and `dev` branches. `public/sitemap.xml` and `robots.txt` are static; update the sitemap when adding public routes. A page that calls a new backend route must not reach `main` before that backend change is in production.

@@ -16,11 +16,6 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
-    <loc>https://fastmet.com.ph/subscription</loc>
-    <priority>0.8</priority>
-    <changefreq>monthly</changefreq>
-  </url>
-  <url>
     <loc>https://fastmet.com.ph/about</loc>
     <priority>0.8</priority>
     <changefreq>monthly</changefreq>
@@ -31,6 +26,12 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://fastmet.com.ph/delivery-services</loc>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <!-- Fleet is hidden until launch.
+  <url>
     <loc>https://fastmet.com.ph/fleet</loc>
     <priority>0.8</priority>
     <changefreq>monthly</changefreq>
@@ -40,9 +41,35 @@
     <priority>0.4</priority>
     <changefreq>yearly</changefreq>
   </url>
+  -->
   <url>
     <loc>https://fastmet.com.ph/blog</loc>
     <priority>0.7</priority>
     <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://fastmet.com.ph/delete-account</loc>
+    <priority>0.3</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://fastmet.com.ph/legal/privacy-policy/user</loc>
+    <priority>0.3</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://fastmet.com.ph/legal/privacy-policy/driver</loc>
+    <priority>0.3</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://fastmet.com.ph/legal/terms/user</loc>
+    <priority>0.3</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://fastmet.com.ph/legal/terms/driver</loc>
+    <priority>0.3</priority>
+    <changefreq>yearly</changefreq>
   </url>
 </urlset>

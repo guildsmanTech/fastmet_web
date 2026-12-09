@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Helmet } from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import { pages } from "@/constants/pageMetadata";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -271,10 +272,7 @@ export default function SubscriptionResultPage() {
 
   return (
     <div className="pt-8 bg-white">
-      <Helmet>
-        <title>Payment status | FastMet</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
+      <PageMeta page={pages.subscriptionResult} />
       <section className="py-8 bg-secondary md:py-12">
         <PageContainer>
           <h1 className="text-xl font-bold text-primary md:text-4xl">

@@ -1,5 +1,7 @@
-import FleetPromotion from "@/components/home/FleetPromotion";
-import { Helmet } from "react-helmet-async";
+// Fleet is hidden until launch.
+// import FleetPromotion from "@/components/home/FleetPromotion";
+import PageMeta from "@/components/PageMeta";
+import { pages } from "@/constants/pageMetadata";
 import LoaderModal from "@/components/modals/Loader";
 import { useRegistrationCounts } from "@/hooks/useRegistrationQueries";
 import { useVehicles } from "@/hooks/useVehicleQueries";
@@ -24,38 +26,9 @@ export default function Home() {
 
   return (
     <div className="flex overflow-x-hidden flex-col justify-center items-center w-full">
-      <Helmet>
-        <title>
-          FastMet – Fast & Reliable On-Demand Delivery in Greater Manila
-        </title>
-        <meta
-          name="description"
-          content="Book a courier in seconds. FastMet connects users and businesses with the right partner-driver and vehicle — from motorcycle to wing van — across Greater Manila and nationwide land routes. Pre-register now."
-        />
-        <link rel="canonical" href="https://fastmet.com.ph/" />
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: "FastMet",
-            url: "https://fastmet.com.ph",
-          })}
-        </script>
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: "FastMet",
-            url: "https://fastmet.com.ph",
-            logo: "https://fastmet.com.ph/fastmet_icon.png",
-            description: "On-demand delivery platform in Greater Manila",
-            areaServed: "Greater Manila",
-            sameAs: [],
-          })}
-        </script>
-      </Helmet>
+      <PageMeta page={pages.home} />
       <HeroSection />
-      <FleetPromotion />
+      {/* <FleetPromotion /> Fleet is hidden until launch. */}
       <WhyFastMet />
       <ZeroCommission /> {/* <UserDriverSplit /> */}
       <ServiceDelivery /> {/* <CoverageExplainer /> */}

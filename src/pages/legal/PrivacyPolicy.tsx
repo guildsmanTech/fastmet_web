@@ -2,6 +2,8 @@ import FleetMeta from "@/components/fleet/FleetMeta";
 import {fleetTerms} from "@/components/fleet/fleetMetadata";
 import {fleetTermsContent} from "@/constants/fleetTerms";
 import LegalContentRenderer from "@/components/LegalContentRenderer";
+import PageMeta from "@/components/PageMeta";
+import {pages} from "@/constants/pageMetadata";
 import {userPrivacyPolicy, driverPrivacyPolicy} from "@/constants/legal";
 import LegalTabsLayout from "@/layout/LegalTabsLayout";
 import LegalTabsLayoutAppView from "@/layout/LegalTabsLayoutAppView";
@@ -11,7 +13,8 @@ import {Link, useParams} from "react-router-dom";
 const CONTENT = {
   user: userPrivacyPolicy,
   driver: driverPrivacyPolicy,
-  fleet: fleetTermsContent,
+  // Fleet is hidden until launch.
+  // fleet: fleetTermsContent,
 };
 
 export default function PrivacyPolicyPage({appView = false}: Readonly<{appView?: boolean}>) {
@@ -33,8 +36,11 @@ export default function PrivacyPolicyPage({appView = false}: Readonly<{appView?:
       lastUpdated={content.lastUpdated}
       basePath="/legal/privacy-policy"
       toc={toc}
-      showFleet
+      // showFleet
     >
+      {!appView && !isFleet && (
+        <PageMeta page={content === driverPrivacyPolicy ? pages.privacyDriver : pages.privacyUser} />
+      )}
       {isFleet && (
         <>
           <FleetMeta {...fleetTerms} />

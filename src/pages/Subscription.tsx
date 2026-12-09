@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { Helmet } from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import { pages } from "@/constants/pageMetadata";
 import PageContainer from "@/components/PageContainer";
 import SubscriptionDashboard from "@/components/subscription/SubscriptionDashboard";
 import SubscriptionFaq from "@/components/subscription/SubscriptionFaq";
@@ -25,14 +26,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="pt-8 bg-white">
-      <Helmet>
-        <title>Driver Subscription | FastMet</title>
-        <meta
-          name="description"
-          content="Log in with your mobile number or email to view your FastMet driver subscription and choose a plan."
-        />
-        <meta name="robots" content="noindex" />
-      </Helmet>
+      <PageMeta page={pages.subscription} />
 
       {session ? (
         // Logged in: the dashboard takes the full width so the plans fit side by side.
