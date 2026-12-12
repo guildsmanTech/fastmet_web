@@ -1,6 +1,6 @@
 import {z} from "zod";
-import {blogPostNotFound, blogPostPage} from "../constants/pageMetadata";
-import {hasMetadataBlock, withPageHead} from "./pageHead";
+import {blogPostNotFound, blogPostPage} from "../constants/pageMetadata.js";
+import {hasMetadataBlock, withPageHead} from "./pageHead.js";
 
 // Builds a blog post's HTML with its preview tags, for middleware.ts.
 // Plain relative imports only: Vercel bundles the middleware on its own.

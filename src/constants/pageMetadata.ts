@@ -1,4 +1,4 @@
-import type {IBlogPostDetail} from "../types/blog";
+import type {IBlogPostDetail} from "../types/blog.js";
 
 // One source for each page's title, description and preview image. Pages show
 // them through PageMeta. The build (vite.page-metadata.ts) and the blog post

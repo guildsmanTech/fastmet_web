@@ -5,7 +5,7 @@ import {
   SITE_URL,
   type JsonLd,
   type PageMetadata,
-} from "../constants/pageMetadata";
+} from "../constants/pageMetadata.js";
 
 // Head tags for a page, shared by PageMeta (React) and the HTML written by the
 // build and the blog post middleware, so both always carry the same tags.
