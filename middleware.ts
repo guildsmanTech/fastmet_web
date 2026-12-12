@@ -5,7 +5,7 @@ import {renderBlogPostPage} from "./src/lib/blogPostPage.js";
 // Vercel Routing Middleware. Blog posts live in the backend, so the build
 // can't write their preview tags. This adds each post's title, excerpt and
 // image to the page HTML for link previews and search engines.
-export const config = {matcher: "/blog/:slug"};
+export const config = {matcher: "/blog/:slug", runtime: "nodejs"};
 
 let warnedMissingApiUrl = false;
 
