@@ -29,23 +29,24 @@ export function pageHeadTags(page: PageMetadata): HeadTag[] {
   const meta = (attr: "name" | "property", key: string, content: string) =>
     tags.push({tag: "meta", attr, key, content});
   const url = `${SITE_URL}${page.path}`;
+  const isIndexed = page.noindex !== true;
 
   if (page.description) meta("name", "description", page.description);
-  meta("name", "robots", page.noindex ? NOINDEX : INDEX);
-  if (!page.noindex) tags.push({tag: "link", rel: "canonical", href: url});
+  meta("name", "robots", isIndexed ? INDEX : NOINDEX);
+  if (isIndexed) tags.push({tag: "link", rel: "canonical", href: url});
 
   if (page.description) {
     const image = page.image ?? DEFAULT_IMAGE;
     const imageAlt = page.imageAlt ?? (page.image ? page.title : DEFAULT_IMAGE_ALT);
-    meta("property", "og:type", !page.noindex && page.article ? "article" : "website");
+    meta("property", "og:type", isIndexed && page.article ? "article" : "website");
     meta("property", "og:site_name", SITE_NAME);
     meta("property", "og:locale", "en_PH");
-    if (!page.noindex) meta("property", "og:url", url);
+    if (isIndexed) meta("property", "og:url", url);
     meta("property", "og:title", page.title);
     meta("property", "og:description", page.description);
     meta("property", "og:image", image);
     meta("property", "og:image:alt", imageAlt);
-    if (!page.noindex && page.article) {
+    if (isIndexed && page.article) {
       meta("property", "article:published_time", page.article.publishedTime);
       if (page.article.modifiedTime) {
         meta("property", "article:modified_time", page.article.modifiedTime);
@@ -58,7 +59,7 @@ export function pageHeadTags(page: PageMetadata): HeadTag[] {
     meta("name", "twitter:image:alt", imageAlt);
   }
 
-  if (!page.noindex) {
+  if (isIndexed) {
     for (const json of page.jsonLd ?? []) tags.push({tag: "script", json});
   }
   return tags;
