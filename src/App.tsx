@@ -21,6 +21,7 @@ import DeleteAccountPage from "./pages/DeleteAccount";
 import GetQuotePage from "./pages/GetQuote";
 import SubscriptionPage from "./pages/Subscription";
 import SubscriptionResultPage from "./pages/SubscriptionResult";
+import SubscriptionRoute from "./components/subscription/SubscriptionRoute";
 
 const router = createBrowserRouter([
   {
@@ -66,6 +67,7 @@ const router = createBrowserRouter([
       {path: "/delete-account", element: <DeleteAccountPage />},
       {
         path: "/subscription",
+        element: <SubscriptionRoute />,
         children: [
           {index: true, element: <SubscriptionPage />},
           {path: "result", element: <SubscriptionResultPage />},

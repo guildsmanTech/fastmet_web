@@ -42,6 +42,17 @@ type ErrorBody = {
   code?: string;
 };
 
+export async function fetchSubscriptionVisibility(): Promise<boolean> {
+  const res = await fetch(`${API_URL}/api/web/driver/subscription/visibility`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  const data = await readJson<{success?: boolean; visible?: boolean} | null>(res);
+  if (!res.ok || data?.success !== true || typeof data.visible !== "boolean") {
+    throw new SubscriptionApiError("Could not load subscription visibility.", res.status);
+  }
+  return data.visible;
+}
+
 async function readJson<T>(res: Response): Promise<T> {
   try {
     return (await res.json()) as T;

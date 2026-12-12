@@ -2,8 +2,11 @@ import { partnerBg, partnerMain } from "@/constants/images";
 import PageContainer from "../PageContainer";
 import { DRIVER_PLAY_STORE_URL } from "@/helper/constant";
 import CTAButton from "../CTAButton";
+import { useSubscriptionVisibility } from "@/hooks/useSubscriptionVisibility";
 
 export default function HeroSection() {
+  const { visible: subscriptionVisible } = useSubscriptionVisibility();
+
   return (
     <section
       className="relative w-full min-h-dvh flex items-center bg-secondary pt-10 md:pt-0 px-3 md:px-0"
@@ -50,14 +53,16 @@ export default function HeroSection() {
             >
               Become a partner-driver
             </CTAButton>
-            <CTAButton
-              to="/subscription"
-              variant="user"
-              size="md"
-              className="px-6"
-            >
-              Get subscription
-            </CTAButton>
+            {subscriptionVisible && (
+              <CTAButton
+                to="/subscription"
+                variant="user"
+                size="md"
+                className="px-6"
+              >
+                Get subscription
+              </CTAButton>
+            )}
           </div>
 
           {/* Small note */}
@@ -83,14 +88,16 @@ export default function HeroSection() {
           >
             Become a partner-driver
           </CTAButton>
-          <CTAButton
-            to="/subscription"
-            variant="user"
-            size="md"
-            className="px-6 w-full"
-          >
-            Get subscription
-          </CTAButton>
+          {subscriptionVisible && (
+            <CTAButton
+              to="/subscription"
+              variant="user"
+              size="md"
+              className="px-6 w-full"
+            >
+              Get subscription
+            </CTAButton>
+          )}
 
           <p className="text-white/70 text-xs text-center max-w-sm mt-1">
             Subscription fees and applicable terms and conditions apply.

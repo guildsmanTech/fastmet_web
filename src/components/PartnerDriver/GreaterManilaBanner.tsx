@@ -2,8 +2,12 @@ import CTAButton from "@/components/CTAButton";
 import { Smartphone } from "lucide-react";
 import PageContainer from "@/components/PageContainer";
 import { partnerComms } from "@/constants/images";
+import { DRIVER_PLAY_STORE_URL } from "@/helper/constant";
+import { useSubscriptionVisibility } from "@/hooks/useSubscriptionVisibility";
 
 export function Commission() {
+  const { visible: subscriptionVisible } = useSubscriptionVisibility();
+
   return (
     <section
       id="greater-manila"
@@ -63,7 +67,8 @@ export function Commission() {
           {/* CTA */}
           <div className="flex w-full max-w-lg flex-col items-start gap-3">
             <CTAButton
-              href="/subscription"
+              to={subscriptionVisible ? "/subscription" : undefined}
+              href={subscriptionVisible ? undefined : DRIVER_PLAY_STORE_URL}
               variant="driver"
               size="compact"
               className="w-full py-3 sm:w-auto sm:py-0"

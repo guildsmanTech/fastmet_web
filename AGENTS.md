@@ -153,6 +153,8 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 **Data layer:** `src/api/*.ts` are plain `fetch` wrappers against `${API_URL}`. `src/hooks/use*Queries.ts` wrap them in TanStack Query hooks. The global `QueryClient` uses `staleTime: Infinity` and `retry: 1`, so data is never refetched automatically; invalidate explicitly or set per-query options when freshness matters. Types live in `src/types/`, Zod schemas in `src/schemas/`.
 
 **Driver subscription flow (`/subscription`, `src/api/subscription.ts`)** is the most involved feature.
+The admin's **Show subscriptions on the website** switch controls both subscription routes and their website entry points. The website reads `GET /api/web/driver/subscription/visibility` and hides them until the API reports `visible: true`. Direct links redirect to `/partner-driver` when hidden.
+
 1. **Login:** OTP by mobile number or verified driver email.
    - reCAPTCHA v2 token → `send-otp-driver-subscription` / `send-otp-driver-subscription-email` → `verify-otp` / `verify-otp-email`, which returns a `verifyToken` → `POST /api/web/driver/session`, which returns a web session token.
    - The session (and checkout) is refused with `code: "PHONE_NOT_VERIFIED"` until the driver verifies a mobile number in the app. For that case the login shows a "verify in the app first" card.
