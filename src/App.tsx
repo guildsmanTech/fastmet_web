@@ -11,12 +11,17 @@ import PartnerDriver from "./pages/PartnerDriver";
 import About from "./pages/About";
 import DeliveryServices from "./pages/DeliveryServices";
 import UserRegisterAppView from "./pages/app-view/UserRegister";
+// Fleet is hidden until launch.
+// import {fleetTerms} from "./components/fleet/fleetMetadata";
 import PrivacyPolicyPage from "./pages/legal/PrivacyPolicy";
 import TermsPage from "./pages/legal/Terms";
 import PrivacyPolicyPageAppView from "./pages/app-view/legal/PrivacyPolicyApp";
 import TermsPageAppView from "./pages/app-view/legal/TermsApp";
 import DeleteAccountPage from "./pages/DeleteAccount";
 import GetQuotePage from "./pages/GetQuote";
+import SubscriptionPage from "./pages/Subscription";
+import SubscriptionResultPage from "./pages/SubscriptionResult";
+import SubscriptionRoute from "./components/subscription/SubscriptionRoute";
 
 const router = createBrowserRouter([
   {
@@ -24,8 +29,10 @@ const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
     children: [
       {index: true, element: <Home />},
-      // Fleet pages are temporarily unavailable.
-      {path: "/fleet/*", element: <Navigate to="/" replace />},
+      // Fleet is hidden until launch.
+      // {path: "/fleet", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
+      // {path: "/fleet/register", lazy: async () => ({Component: (await import("./pages/fleet/Fleet")).default})},
+      // {path: "/fleet/terms", element: <Navigate to={fleetTerms.path} replace />},
       {path: "/partner-driver", element: <PartnerDriver />},
       {path: "/delivery-services", element: <DeliveryServices />},
       {path: "/about", element: <About />},
@@ -58,10 +65,25 @@ const router = createBrowserRouter([
       },
       {path: "/get-a-quote", element: <GetQuotePage />},
       {path: "/delete-account", element: <DeleteAccountPage />},
-      // Subscription access is temporarily disabled, including payment results.
-      {path: "/subscription/*", element: <Navigate to="/" replace />},
+      {
+        path: "/subscription",
+        element: <SubscriptionRoute />,
+        children: [
+          {index: true, element: <SubscriptionPage />},
+          {path: "result", element: <SubscriptionResultPage />},
+        ],
+      },
     ],
   },
+  // Fleet is hidden until launch.
+  // {
+  //   element: <RootLayout fleetRegistrationStatus />,
+  //   errorElement: <ErrorBoundary />,
+  //   children: ["/fleet/verify-email", "/fleet/confirm-email", "/fleet/awaiting-approval"].map((path) => ({
+  //     path,
+  //     lazy: async () => ({Component: (await import("./pages/fleet/EmailVerification")).default}),
+  //   })),
+  // },
   // Public share-link tracking page: no site chrome, unlisted, noindex.
   // Lazy so its map + socket code stays out of the main site bundle.
   {

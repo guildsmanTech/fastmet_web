@@ -14,12 +14,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { question } from "@/constants/images";
 import { DRIVER_PLAY_STORE_URL } from "@/helper/constant";
+import { useSubscriptionVisibility } from "@/hooks/useSubscriptionVisibility";
 
 type FAQ = {
   question: string;
   answer: string;
   hasLink?: boolean;
   extra?: string;
+  websiteExtra?: string;
 };
 
 const FAQS: FAQ[] = [
@@ -45,7 +47,7 @@ const FAQS: FAQ[] = [
     question: "May commission ba sa FastMet?",
     answer:
       "Walang commission. Ang mga partner-drivers ay nakakatanggap ng 100% ng kanilang delivery earnings — subscription fee lang ang babayaran.",
-    extra:
+    websiteExtra:
       "Maaari mong tingnan at i-manage ang driver subscription plans sa Subscription page ng FastMet website.",
   },
   {
@@ -58,6 +60,7 @@ const FAQS: FAQ[] = [
 export default function GeneralFAQModal() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const id = useId();
+  const { visible: subscriptionVisible } = useSubscriptionVisibility();
 
   return (
     <Dialog>
@@ -102,10 +105,11 @@ export default function GeneralFAQModal() {
           "
         >
           <div className="divide-y divide-gray-200">
-            {FAQS.map(({ question, answer, hasLink, extra }, index) => {
+            {FAQS.map(({ question, answer, hasLink, extra, websiteExtra }, index) => {
               const isOpen = openIndex === index;
               const triggerId = `${id}-trigger-${index}`;
               const panelId = `${id}-panel-${index}`;
+              const detail = extra ?? (subscriptionVisible ? websiteExtra : undefined);
 
               return (
                 <div key={question}>
@@ -185,9 +189,9 @@ export default function GeneralFAQModal() {
                           )}
                         </p>
 
-                        {extra && (
+                        {detail && (
                           <p className="border-l-2 border-gray-300 pl-3 text-sm leading-6 text-gray-500">
-                            {extra}
+                            {detail}
                           </p>
                         )}
                       </div>

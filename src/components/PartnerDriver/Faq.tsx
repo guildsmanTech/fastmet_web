@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import PageContainer from "@/components/PageContainer";
+import { useSubscriptionVisibility } from "@/hooks/useSubscriptionVisibility";
 
 const FAQ_ITEMS = [
   {
@@ -13,7 +14,8 @@ const FAQ_ITEMS = [
   },
   {
     q: "May subscription ba ang driver app?",
-    a: "Oo. Maaari mong i-manage ang iyong plan sa Subscription page ng website o sa loob ng FastMet Driver app.",
+    a: "Oo. Makikita mo ang subscription status mo sa FastMet Driver app.",
+    websiteAnswer: "Oo. Maaari mong i-manage ang iyong plan sa Subscription page ng website.",
   },
   {
     q: "Kailan ako makakapagsimulang bumiyahe?",
@@ -45,6 +47,7 @@ const FAQ_ITEMS = [
 
 export function DriverFAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const { visible: subscriptionVisible } = useSubscriptionVisibility();
 
   return (
     <section id="driver-faq" className="px-3 md:px-0 w-full py-20 lg:py-28">
@@ -71,6 +74,7 @@ export function DriverFAQ() {
             {FAQ_ITEMS.map((item, i) => {
               const isOpen = openIndex === i;
               const panelId = `driver-faq-panel-${i}`;
+              const answer = (subscriptionVisible && item.websiteAnswer) || item.a;
 
               return (
                 <div key={item.q}>
@@ -110,7 +114,7 @@ export function DriverFAQ() {
                   >
                     <div className="overflow-hidden">
                       <div className="pb-6 pl-14 pr-4 text-sm leading-relaxed text-slate-600 md:pl-[3.75rem] md:pr-8">
-                        {item.a && <p>{item.a}</p>}
+                        {answer && <p>{answer}</p>}
 
                         {item.list && (
                           <>

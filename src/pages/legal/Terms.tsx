@@ -2,6 +2,8 @@ import {useParams} from "react-router-dom";
 
 import {slugify} from "@/utils/slugify";
 import LegalContentRenderer from "@/components/LegalContentRenderer";
+import PageMeta from "@/components/PageMeta";
+import {pages} from "@/constants/pageMetadata";
 import {userTerms, driverTerms} from "@/constants/legal";
 import LegalTabsLayout from "@/layout/LegalTabsLayout";
 import type {LegalContent} from "@/types/legal";
@@ -27,6 +29,7 @@ export default function TermsPage() {
       basePath="/legal/terms"
       toc={toc}
     >
+      <PageMeta page={content === driverTerms ? pages.termsDriver : pages.termsUser} />
       <LegalContentRenderer content={content} />
     </LegalTabsLayout>
   );

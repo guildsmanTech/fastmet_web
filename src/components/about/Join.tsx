@@ -1,7 +1,10 @@
 import CTAButton from "@/components/CTAButton";
 import PageContainer from "@/components/PageContainer";
+import { useSubscriptionVisibility } from "@/hooks/useSubscriptionVisibility";
 
 export default function JoinFastMet() {
+  const { visible: subscriptionVisible } = useSubscriptionVisibility();
+
   return (
     <section className="w-full bg-primary py-20 lg:py-24">
       <PageContainer className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
@@ -35,15 +38,13 @@ export default function JoinFastMet() {
             Pre-register as user
           </CTAButton>
 
-          {/* Subscription access is temporarily disabled.
-<CTAButton
-            href="/subscription"
+          <CTAButton
+            to={subscriptionVisible ? "/subscription" : "/partner-driver"}
             variant="outline"
             className="justify-center border-secondary bg-transparent px-7 py-3 text-secondary hover:bg-secondary/10 hover:text-secondary"
           >
             Become a partner-driver
           </CTAButton>
-*/}
         </div>
       </PageContainer>
     </section>

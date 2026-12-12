@@ -1,7 +1,7 @@
-import { MapPin, Route, Ban } from "lucide-react";
+import {MapPin, Route, Ban} from "lucide-react";
 import PageContainer from "../PageContainer";
-import { holdingMap } from "@/constants/images";
-import { SERVICE_AREAS } from "@/constants/serviceAreas";
+import {holdingMap} from "@/constants/images";
+import {useServiceAreas} from "@/hooks/useServiceAreas";
 
 const coverageDetails = [
   {
@@ -18,30 +18,33 @@ const coverageDetails = [
     icon: Ban,
     title: "Not yet covered",
     description: "Routes requiring ferry or sea transport",
+    className: "opacity-75",
   },
 ];
 
 export default function CoverageSection() {
+  const {areas} = useServiceAreas();
+
   return (
-    <PageContainer className="py-20 px-6 md:px-0 sm:py-28">
+    <PageContainer className="px-6 py-20 md:px-0 sm:py-28">
       <div className="px-0">
         {/* Main Coverage Section */}
         <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
           {/* Visuals */}
-          <div className="relative order-2 md:order-1 w-full">
+          <div className="relative order-2 w-full md:order-1">
             {/* Map */}
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[24px] border border-primary/20 bg-primary/[0.04] sm:aspect-[1.12/0.8]">
+            <div className="relative aspect-4/3 overflow-hidden rounded-3xl border border-primary/20 bg-primary/4 sm:aspect-[1.12/0.8]">
               {holdingMap ? (
                 <img
                   src={holdingMap}
                   alt="FastMet delivery coverage map"
-                  className="h-full w-full object-cover shadow-sm md:shadow-none"
+                  className="object-cover w-full h-full shadow-sm md:shadow-none"
                 />
               ) : (
-                <div className="flex h-full flex-col p-7">
+                <div className="flex flex-col h-full p-7">
                   <MapPin className="mb-3 h-7 w-7 text-primary" />
                   <h3 className="font-semibold text-slate-900">Coverage map</h3>
-                  <p className="mt-2 max-w-[190px] text-sm leading-relaxed text-slate-500">
+                  <p className="mt-2 max-w-47.5 text-sm leading-relaxed text-slate-500">
                     Greater Manila pickup and nationwide delivery coverage.
                   </p>
                 </div>
@@ -65,15 +68,15 @@ export default function CoverageSection() {
               </div>
 
               <ul className="mt-4">
-                {SERVICE_AREAS.map((area) => (
+                {areas.map((area) => (
                   <li
-                    key={area.name}
+                    key={area.id}
                     className="flex items-baseline justify-between gap-3 border-t border-white/10 py-2.5 first:border-t-0"
                   >
                     <span className="text-sm font-semibold text-white">
                       {area.name}
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-slate-400">
+                    <span className="text-xs shrink-0 tabular-nums text-slate-400">
                       {area.locations.length} areas
                     </span>
                   </li>
@@ -97,7 +100,7 @@ export default function CoverageSection() {
               <span className="text-primary">Nationwide land delivery.</span>
             </h2>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-500 sm:text-lg">
+            <p className="max-w-xl mt-5 text-base leading-relaxed text-slate-500 sm:text-lg">
               FastMet accepts delivery bookings with pickup locations within
               Greater Manila. Mula rito, puwedeng magpadala sa iba't ibang lugar
               sa Pilipinas na accessible through continuous land travel.
@@ -105,35 +108,23 @@ export default function CoverageSection() {
 
             {/* Coverage Details */}
             <div className="mt-8 border-t border-slate-200">
-              {coverageDetails.map((item, index) => {
-                const Icon = item.icon;
-
-                return (
-                  <div
-                    key={item.title}
-                    className={`flex gap-5 border-slate-200 py-6 ${
-                      index === 2
-                        ? "opacity-75"
-                        : index === 3
-                          ? "border-none"
-                          : "border-b"
-                    }`}
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <Icon className="h-5 w-5" strokeWidth={1.8} />
-                    </div>
-
-                    <div>
-                      <h3 className="font-semibold text-slate-900">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-500 sm:text-base">
-                        {item.description}
-                      </p>
-                    </div>
+              {coverageDetails.map(({icon: Icon, title, description, className}) => (
+                <div
+                  key={title}
+                  className={`flex gap-5 border-b border-slate-200 py-6 last:border-b-0 ${className ?? ""}`}
+                >
+                  <div className="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-primary/10 text-primary">
+                    <Icon className="w-5 h-5" strokeWidth={1.8} />
                   </div>
-                );
-              })}
+
+                  <div>
+                    <h3 className="font-semibold text-slate-900">{title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-500 sm:text-base">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

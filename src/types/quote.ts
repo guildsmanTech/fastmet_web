@@ -1,12 +1,12 @@
 export type QuoteCoords = {lat: number; lng: number};
 
-export type QuoteTab = "asap" | "schedule" | "pooling";
+export type QuoteTab = "regular" | "priority" | "pooling";
 
 export interface QuoteVariant {
   variantId: string;
   maxLoadKg: number;
-  asapPrice: number | null;
-  scheduledPrice: number | null;
+  regularPrice: number | null;
+  priorityPrice: number | null;
   poolingPrice: number | null;
 }
 
@@ -25,8 +25,9 @@ export interface PublicQuoteResponse {
 }
 
 export interface PublicQuoteRequest {
-  pickUp: {coords: QuoteCoords; placeId: string; address?: string};
-  dropOff: {coords: QuoteCoords; placeId: string; address?: string};
+  // The server checks the pickup area from the coordinates alone.
+  pickUp: {coords: QuoteCoords};
+  dropOff: {coords: QuoteCoords};
   recaptchaToken: string;
 }
 

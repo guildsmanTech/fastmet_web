@@ -1,13 +1,17 @@
 import {useRef, useState} from "react";
 import PhoneInput from "react-phone-input-2";
 import ReCAPTCHA from "react-google-recaptcha";
-import {Loader2, ShieldCheck} from "lucide-react";
+import {Loader2, Mail, ShieldCheck, Smartphone} from "lucide-react";
 import OTPModal from "@/components/modals/OTPModal";
 import {Button} from "@/components/ui/button";
 import {OtpCountdown} from "@/components/ui/OtpCountdown";
 import {
   createWebSession,
+  EMAIL_NOT_VERIFIED_CODE,
+  PHONE_NOT_VERIFIED_CODE,
+  sendSubscriptionEmailOtp,
   sendSubscriptionOtp,
+  verifySubscriptionEmailOtp,
   verifySubscriptionOtp,
 } from "@/api/subscription";
 import {formatPHNumber} from "@/helper/format";
@@ -17,9 +21,26 @@ type Props = {
   onLoggedIn: (token: string, expiresInSeconds: number, firstName: string) => void;
 };
 
+type LoginMethod = "phone" | "email";
+
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Website subscription login: a code by SMS to the driver's mobile number,
+ * or (for drivers our SMS doesn't reach) by email to an address they
+ * verified in the app. Either way the account needs a verified mobile number
+ * and a verified email before it can subscribe; the server refuses the
+ * session otherwise and the app asks for both.
+ */
 export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
+  const [method, setMethod] = useState<LoginMethod>("phone");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  // What the driver must verify in the app before subscribing.
+  const [verifyInApp, setVerifyInApp] = useState<"phone" | "email" | null>(
+    null,
+  );
   const [sending, setSending] = useState(false);
   const [sendRateLimit, setSendRateLimit] = useState<number | null>(null);
   const [otpOpen, setOtpOpen] = useState(false);
@@ -30,6 +51,11 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
   const [captchaValue, setCaptchaValue] = useState<string | null>(null);
 
   const normalizedPhone = phone.replace(/\D/g, "");
+  const normalizedEmail = email.trim().toLowerCase();
+  const isEmail = method === "email";
+  const inputValid = isEmail
+    ? EMAIL_FORMAT.test(normalizedEmail)
+    : normalizedPhone.length >= 12;
 
   const resetCaptcha = () => {
     captchaRef.current?.reset();
@@ -38,8 +64,11 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
 
   const sendOtp = async (): Promise<{error?: string}> => {
     setError("");
-    if (normalizedPhone.length < 12) {
-      const message = "Enter a valid Philippine mobile number.";
+    setVerifyInApp(null);
+    if (!inputValid) {
+      const message = isEmail
+        ? "Enter a valid email address."
+        : "Enter a valid Philippine mobile number.";
       setError(message);
       return {error: message};
     }
@@ -51,7 +80,9 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
 
     setSending(true);
     try {
-      const result = await sendSubscriptionOtp(phone, captchaValue);
+      const result = isEmail
+        ? await sendSubscriptionEmailOtp(normalizedEmail, captchaValue)
+        : await sendSubscriptionOtp(phone, captchaValue);
       // A captcha token is single-use, whatever the outcome.
       resetCaptcha();
       if (!result.ok) {
@@ -78,7 +109,9 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
 
   const handleVerify = async (code: string) => {
     try {
-      const verified = await verifySubscriptionOtp(phone, code);
+      const verified = isEmail
+        ? await verifySubscriptionEmailOtp(normalizedEmail, code)
+        : await verifySubscriptionOtp(phone, code);
       if (!verified.ok || !verified.data.verifyToken) {
         if (verified.status === 429) {
           return {success: false, rateLimitSeconds: verified.retryAfter ?? 60};
@@ -93,12 +126,18 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
       const session = await createWebSession(verified.data.verifyToken);
       if (!session.ok || !session.data.token) {
         // The code was valid, so there is nothing to retype: close the dialog
-        // and explain (not registered, not activated yet, ...).
+        // and explain (not registered, not activated yet, phone not verified…).
         setOtpOpen(false);
-        setError(
-          session.data.message ||
-            "We couldn't open your subscription page. Please try again.",
-        );
+        if (session.data.code === PHONE_NOT_VERIFIED_CODE) {
+          setVerifyInApp("phone");
+        } else if (session.data.code === EMAIL_NOT_VERIFIED_CODE) {
+          setVerifyInApp("email");
+        } else {
+          setError(
+            session.data.message ||
+              "We couldn't open your subscription page. Please try again.",
+          );
+        }
         return {success: true};
       }
 
@@ -123,8 +162,9 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
         Log in to manage your subscription
       </h2>
       <p className="mt-2 text-xs md:text-sm text-center text-gray-600">
-        Enter the mobile number of your FastMet driver account. We will send a
-        6-digit code by SMS.
+        {isEmail
+          ? "Enter the email you verified in the FastMet Driver app. We will send a 6-digit code by email."
+          : "Enter the mobile number of your FastMet driver account. We will send a 6-digit code by SMS."}
       </p>
 
       {notice && (
@@ -140,6 +180,39 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
           {error}
         </p>
       )}
+      {verifyInApp === "phone" && (
+        <div
+          role="alert"
+          className="flex gap-3 p-4 mt-4 text-amber-900 bg-amber-50 rounded-lg border border-amber-200"
+        >
+          <Smartphone className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p className="text-sm font-semibold">
+              Verify your mobile number first
+            </p>
+            <p className="mt-1 text-xs md:text-sm">
+              Open the FastMet Driver app. It will ask you to verify your
+              mobile number, by an SMS code or by texting a code to FastMet.
+              Then log in here again to subscribe.
+            </p>
+          </div>
+        </div>
+      )}
+      {verifyInApp === "email" && (
+        <div
+          role="alert"
+          className="flex gap-3 p-4 mt-4 text-amber-900 bg-amber-50 rounded-lg border border-amber-200"
+        >
+          <Mail className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p className="text-sm font-semibold">Verify your email first</p>
+            <p className="mt-1 text-xs md:text-sm">
+              Open the FastMet Driver app. It will ask you to verify your email
+              with a code we send there. Then log in here again to subscribe.
+            </p>
+          </div>
+        </div>
+      )}
 
       <form
         className="flex flex-col items-center gap-4 mt-6"
@@ -148,28 +221,84 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
           void sendOtp();
         }}
       >
+        <div
+          role="tablist"
+          aria-label="Log in with"
+          className="grid grid-cols-2 gap-1 p-1 w-full rounded-lg bg-gray-100"
+        >
+          {(
+            [
+              ["phone", "Mobile number"],
+              ["email", "Email"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={method === value}
+              onClick={() => {
+                setMethod(value);
+                setError("");
+                setVerifyInApp(null);
+              }}
+              className={`py-2 text-sm font-semibold rounded-md cursor-pointer transition-colors ${
+                method === value
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="w-full">
-          <label className="block mb-2 text-sm font-semibold text-gray-900">
-            Mobile number
+          <label
+            htmlFor={isEmail ? "subscription-email" : undefined}
+            className="block mb-2 text-sm font-semibold text-gray-900"
+          >
+            {isEmail ? "Email" : "Mobile number"}
           </label>
-          <PhoneInput
-            country="ph"
-            value={phone}
-            onChange={setPhone}
-            inputProps={{
-              maxLength: 15,
-              onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => {
-                e.preventDefault();
-                setPhone(formatPHNumber(e.clipboardData.getData("Text")));
-              },
-            }}
-            onlyCountries={["ph"]}
-            countryCodeEditable={false}
-            disableDropdown
-            containerClass="!w-full"
-            inputClass="!w-full !py-2.5 !px-12 !rounded-lg !text-sm !h-auto !border-gray-300"
-            buttonClass="!border !border-gray-300 !rounded-l-lg !bg-white"
-          />
+          {isEmail ? (
+            <input
+              id="subscription-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@gmail.com"
+              className="w-full px-4 py-2.5 text-sm rounded-lg border border-gray-300"
+            />
+          ) : (
+            <PhoneInput
+              country="ph"
+              value={phone}
+              onChange={setPhone}
+              inputProps={{
+                maxLength: 15,
+                onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => {
+                  e.preventDefault();
+                  setPhone(formatPHNumber(e.clipboardData.getData("Text")));
+                },
+              }}
+              onlyCountries={["ph"]}
+              countryCodeEditable={false}
+              disableDropdown
+              containerClass="!w-full"
+              inputClass="!w-full !py-2.5 !px-12 !rounded-lg !text-sm !h-auto !border-gray-300"
+              buttonClass="!border !border-gray-300 !rounded-l-lg !bg-white"
+            />
+          )}
+          {isEmail && (
+            <p className="mt-2 text-xs text-gray-500">
+              Only an email you verified in the driver app works. If the code
+              doesn&apos;t arrive, check your spam folder.
+            </p>
+          )}
         </div>
 
         <div className="max-w-full overflow-x-auto">
@@ -185,10 +314,7 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
         <Button
           type="submit"
           disabled={
-            sending ||
-            sendRateLimit !== null ||
-            normalizedPhone.length < 12 ||
-            !captchaValue
+            sending || sendRateLimit !== null || !inputValid || !captchaValue
           }
           className="w-full py-5 text-white cursor-pointer"
         >
@@ -213,7 +339,8 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
         key={otpSession}
         open={otpOpen}
         onOpenChange={setOtpOpen}
-        phone={phone}
+        phone={isEmail ? "" : phone}
+        email={isEmail ? normalizedEmail : undefined}
         verifyButtonLabel="Verify"
         onVerifySuccess={() => undefined}
         onVerify={handleVerify}

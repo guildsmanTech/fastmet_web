@@ -52,11 +52,11 @@ describe("Checkout and email validation", () => {
   });
 });
 describe("Quote pricing", () => {
-  const variant = { variantId: "van", maxLoadKg: 1000, asapPrice: 100, scheduledPrice: 120, poolingPrice: null };
+  const variant = { variantId: "van", maxLoadKg: 1000, regularPrice: 100, priorityPrice: 150, poolingPrice: null };
   it("selects the appropriate rate and preserves unavailable or zero rates", () => {
-    expect(priceForTab(variant, "asap")).toBe(100);
-    expect(priceForTab(variant, "schedule")).toBe(120);
+    expect(priceForTab(variant, "regular")).toBe(100);
+    expect(priceForTab(variant, "priority")).toBe(150);
     expect(priceForTab(variant, "pooling")).toBeNull();
-    expect(priceForTab({ ...variant, asapPrice: 0 }, "asap")).toBe(0);
+    expect(priceForTab({ ...variant, regularPrice: 0 }, "regular")).toBe(0);
   });
 });

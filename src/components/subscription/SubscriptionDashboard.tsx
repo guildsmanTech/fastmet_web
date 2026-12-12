@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Loader2, LogOut } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock, Loader2, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   cancelCheckout,
@@ -164,53 +164,81 @@ export default function SubscriptionDashboard({
     );
   }
 
+  const displayName = firstName || plans.driver.firstName || "Driver";
+
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm md:text-base text-gray-700">
-          Hi,{" "}
-          <span className="font-bold text-secondary">
-            {firstName || plans.driver.firstName || "Driver"}
-          </span>
-        </p>
+    <div className="flex flex-col gap-8 md:gap-10">
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex items-center min-w-0 gap-3 md:gap-4">
+          <div
+            aria-hidden="true"
+            className="flex items-center justify-center text-lg font-bold text-white rounded-full size-11 shrink-0 bg-primary md:size-14 md:text-xl"
+          >
+            {displayName.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs truncate text-slate-500 md:text-sm">
+              Hi, <span className="font-semibold text-secondary">{displayName}</span>
+            </p>
+            <h1 className="text-xl font-bold leading-tight text-secondary md:text-3xl">
+              Driver Subscription
+            </h1>
+          </div>
+        </div>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="cursor-pointer"
+          aria-label="Log out"
+          className="cursor-pointer shrink-0"
           onClick={onLogout}
         >
-          <LogOut className="size-4" /> Log out
+          <LogOut className="size-4" />
+          <span className="hidden sm:inline">Log out</span>
         </Button>
-      </div>
+      </header>
 
       {actionError && (
-        <p
+        <div
           role="alert"
-          className="p-3 text-xs md:text-sm text-red-700 bg-red-50 rounded-lg"
+          className="flex items-start gap-3 p-4 text-xs text-red-700 border border-red-200 md:text-sm bg-red-50 rounded-xl"
         >
-          {actionError}
-        </p>
+          <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          <p>{actionError}</p>
+        </div>
       )}
       {actionNotice && (
-        <p className="p-3 text-xs md:text-sm text-green-800 bg-green-50 rounded-lg">
-          {actionNotice}
-        </p>
+        <div
+          role="status"
+          className="flex items-start gap-3 p-4 text-xs text-green-800 border border-green-200 md:text-sm bg-green-50 rounded-xl"
+        >
+          <CircleCheck className="mt-0.5 size-4 shrink-0" />
+          <p>{actionNotice}</p>
+        </div>
       )}
 
       <ActivePlanCard data={plans} />
 
       {plans.pendingCheckout && (
-        <div className="flex flex-col gap-3 p-4 border border-amber-200 bg-amber-50 rounded-xl sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs md:text-sm text-amber-900">
-            You have an unfinished payment. Continue it, or cancel it to choose
-            a different plan. If you already paid, please wait a few minutes
-            and refresh this page — don&apos;t pay again.
-          </p>
-          <div className="flex gap-2 shrink-0">
+        <div className="flex flex-col gap-4 p-4 border md:p-5 border-amber-200 bg-amber-50 rounded-2xl lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex items-center justify-center rounded-lg size-9 shrink-0 bg-amber-100 text-amber-700">
+              <Clock className="size-4" />
+            </div>
+            <div>
+              <p className="text-sm font-bold md:text-base text-amber-900">
+                You have an unfinished payment
+              </p>
+              <p className="mt-1 text-xs md:text-sm text-amber-900/80">
+                Continue it, or cancel it to choose a different plan. If you
+                already paid, please wait a few minutes and refresh this page —
+                don&apos;t pay again.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 shrink-0 sm:flex">
             <Button
               type="button"
-              size="sm"
               className="text-white cursor-pointer"
               disabled={
                 cancelling ||
@@ -225,9 +253,8 @@ export default function SubscriptionDashboard({
             </Button>
             <Button
               type="button"
-              size="sm"
               variant="outline"
-              className="cursor-pointer"
+              className="bg-white cursor-pointer"
               disabled={cancelling || busyPlan !== null}
               onClick={() =>
                 void handleCancelPending(plans.pendingCheckout!.id)

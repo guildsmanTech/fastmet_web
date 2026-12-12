@@ -67,6 +67,8 @@ export default function LegalContentRenderer({content}: Props) {
                               <Link
                                 key={k}
                                 to={item.href}
+                                target={item.target}
+                                rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
                                 className="text-primary underline underline-offset-2 hover:opacity-80"
                               >
                                 {item.text}

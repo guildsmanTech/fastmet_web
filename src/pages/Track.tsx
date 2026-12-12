@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useState, type ReactNode} from "react";
-import {Helmet} from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import {pages} from "@/constants/pageMetadata";
 import {useParams} from "react-router-dom";
 import {Clock, Loader2, MapPinOff, RefreshCw, Route, Truck} from "lucide-react";
 import {logo} from "@/constants/images";
@@ -82,12 +83,7 @@ export default function TrackPage() {
     return () => window.clearInterval(id);
   }, []);
 
-  const head = (
-    <Helmet>
-      <title>Live tracking | FastMet</title>
-      <meta name="robots" content="noindex, nofollow, noarchive" />
-    </Helmet>
-  );
+  const head = <PageMeta page={pages.track} />;
 
   // ── Terminal / error screens (no map, no socket) ─────────────────────────
   if (terminalError) {

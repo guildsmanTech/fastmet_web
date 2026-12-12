@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Helmet } from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import { pages } from "@/constants/pageMetadata";
 import { Link } from "react-router-dom";
 import { Loader2, Route } from "lucide-react";
 import PageContainer from "@/components/PageContainer";
@@ -18,7 +19,7 @@ const RECAPTCHA_ACTION = "get_quote";
 const COOLDOWN_MS = 3000;
 // Matches the server's response cache; older results are re-requested.
 const MEMORY_TTL_MS = 2 * 60 * 1000;
-const TAB_ORDER: QuoteTab[] = ["asap", "schedule", "pooling"];
+const TAB_ORDER: QuoteTab[] = ["regular", "priority", "pooling"];
 
 type AreaErrorCode = "PICKUP_AREA" | "DROPOFF_AREA";
 
@@ -77,7 +78,7 @@ export default function GetQuotePage() {
   const [dropoff, setDropoff] = useState<SelectedPlace | null>(null);
 
   const [quote, setQuote] = useState<PublicQuoteResponse | null>(null);
-  const [tab, setTab] = useState<QuoteTab>("asap");
+  const [tab, setTab] = useState<QuoteTab>("regular");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(
     null,
@@ -157,23 +158,15 @@ export default function GetQuotePage() {
     try {
       const recaptchaToken = await getRecaptchaV3Token(RECAPTCHA_ACTION);
       const result = await fetchPublicQuote({
-        pickUp: {
-          coords: pickup.coords,
-          placeId: pickup.placeId,
-          address: pickup.label,
-        },
-        dropOff: {
-          coords: dropoff.coords,
-          placeId: dropoff.placeId,
-          address: dropoff.label,
-        },
+        pickUp: {coords: pickup.coords},
+        dropOff: {coords: dropoff.coords},
         recaptchaToken,
       });
       const tabs = TAB_ORDER.filter((t) => result.bookingTypes[t]);
       scrollToResults.current = true;
       setQuote(result);
       setTab((current) =>
-        tabs.includes(current) ? current : (tabs[0] ?? "asap"),
+        tabs.includes(current) ? current : (tabs[0] ?? "regular"),
       );
       lockTrip(key);
     } catch (err) {
@@ -200,13 +193,7 @@ export default function GetQuotePage() {
 
   return (
     <div className="pt-8 bg-gray-50 min-h-dvh">
-      <Helmet>
-        <title>Get a Quote | FastMet</title>
-        <meta
-          name="description"
-          content="Enter your pickup and drop-off to see FastMet delivery prices for every vehicle and load size."
-        />
-      </Helmet>
+      <PageMeta page={pages.getQuote} />
 
       <section className="py-8 bg-secondary md:py-12">
         <PageContainer>
@@ -341,8 +328,8 @@ export default function GetQuotePage() {
                 </div>
 
                 <p className="px-1 text-xs text-center text-gray-500">
-                  Delivery fee only. Prices are estimates and may change with
-                  demand at the time of booking.
+                  Standard fares for delivery only. Prices may be higher at
+                  busy times and are confirmed in the app when you book.
                 </p>
               </div>
             ) : (

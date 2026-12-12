@@ -8,6 +8,7 @@ export type ContentBlock =
             type: "link";
             text: string;
             href: string;
+            target?: "_blank";
           }
       )[];
     }

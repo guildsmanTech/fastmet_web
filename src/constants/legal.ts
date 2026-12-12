@@ -2,7 +2,7 @@ import type {LegalContent} from "@/types/legal";
 
 export const userPrivacyPolicy: LegalContent = {
   title: "FastMet User App Privacy Policy",
-  lastUpdated: "October 2026",
+  lastUpdated: "December 2026",
   sections: [
     {
       heading: "1. Introduction",
@@ -118,7 +118,7 @@ export const userPrivacyPolicy: LegalContent = {
         },
         {
           type: "p",
-          text: "Your face template is compared automatically with the templates of other FastMet user accounts. If it closely matches another account, a FastMet administrator reviews both face photos before your account is approved. Face verification information is used only for account verification and fraud prevention, and never for marketing.",
+          text: "Your face template is compared automatically with the templates of other FastMet user accounts. If it closely matches another account, a FastMet administrator reviews both face photos before your account is approved. If the administrator confirms that both accounts belong to the same person, the accounts are linked, and a ban on one linked account applies to all of them. Face verification information is used only for account verification and fraud prevention, and never for marketing.",
         },
       ],
     },
@@ -350,7 +350,7 @@ export const userPrivacyPolicy: LegalContent = {
 
 export const userTerms: LegalContent = {
   title: "FastMet User App Terms & Conditions",
-  lastUpdated: "August 2026",
+  lastUpdated: "December 2026",
   sections: [
     {
       heading: "1. Introduction",
@@ -596,6 +596,10 @@ export const userTerms: LegalContent = {
             "Users misuse the platform",
             "Required information is found to be inaccurate",
           ],
+        },
+        {
+          type: "p",
+          text: "If FastMet confirms that two or more accounts belong to the same person, those accounts are linked. A ban on one linked account applies to all of them, and lifting the ban lifts it for all of them.",
         },
         {
           type: "p",

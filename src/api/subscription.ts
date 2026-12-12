@@ -42,6 +42,17 @@ type ErrorBody = {
   code?: string;
 };
 
+export async function fetchSubscriptionVisibility(): Promise<boolean> {
+  const res = await fetch(`${API_URL}/api/web/driver/subscription/visibility`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  const data = await readJson<{success?: boolean; visible?: boolean} | null>(res);
+  if (!res.ok || data?.success !== true || typeof data.visible !== "boolean") {
+    throw new SubscriptionApiError("Could not load subscription visibility.", res.status);
+  }
+  return data.visible;
+}
+
 async function readJson<T>(res: Response): Promise<T> {
   try {
     return (await res.json()) as T;
@@ -91,6 +102,49 @@ export async function verifySubscriptionOtp(
     retryAfter: parseRetryAfter(res),
   };
 }
+
+/** Email login: only a driver email verified in the app gets a code. */
+export async function sendSubscriptionEmailOtp(
+  email: string,
+  captcha: string,
+): Promise<ApiResult<ErrorBody>> {
+  const res = await fetch(
+    `${API_URL}/api/auth/send-otp-driver-subscription-email`,
+    {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({email, captcha}),
+    },
+  );
+  return {
+    ok: res.ok,
+    status: res.status,
+    data: await readJson(res),
+    retryAfter: parseRetryAfter(res),
+  };
+}
+
+export async function verifySubscriptionEmailOtp(
+  email: string,
+  otpCode: string,
+): Promise<ApiResult<ErrorBody & {verifyToken?: string}>> {
+  const res = await fetch(`${API_URL}/api/auth/verify-otp-email`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({email, otpCode}),
+  });
+  return {
+    ok: res.ok,
+    status: res.status,
+    data: await readJson(res),
+    retryAfter: parseRetryAfter(res),
+  };
+}
+
+/** The session / checkout refusal for a driver whose phone isn't verified. */
+export const PHONE_NOT_VERIFIED_CODE = "PHONE_NOT_VERIFIED";
+/** The session / checkout refusal for a driver whose email isn't verified. */
+export const EMAIL_NOT_VERIFIED_CODE = "EMAIL_NOT_VERIFIED";
 
 export type WebSession = {
   token: string;

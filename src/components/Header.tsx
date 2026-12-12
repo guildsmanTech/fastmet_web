@@ -4,13 +4,16 @@ import GeneralFAQModal from "./modals/GeneralFAQModal";
 import CTAButton from "@/components/CTAButton";
 import PageContainer from "./PageContainer";
 import { Link, useLocation } from "react-router-dom";
-import { Calculator, Menu, X } from "lucide-react";
+import { BadgeCheck, Calculator, Menu, X } from "lucide-react";
+import { useSubscriptionVisibility } from "@/hooks/useSubscriptionVisibility";
 
 const navLinks = [
   { label: "Home", to: "/" },
   { label: "About Us", to: "/about" },
   { label: "Delivery Services", to: "/delivery-services" },
   { label: "Partner-Drivers", to: "/partner-driver" },
+  // Fleet is hidden until launch.
+  // { label: "Fleet", to: "/fleet" },
   { label: "Blog", to: "/blog" },
   { label: "Contact Us", to: "/#contact" },
 ];
@@ -18,8 +21,9 @@ const navLinks = [
 export default function Header() {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { visible: subscriptionVisible } = useSubscriptionVisibility();
 
-  // Close the drawer after any navigation.
+  // Close the drawer after any navigation (e.g. the Subscribe button).
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
@@ -67,17 +71,17 @@ export default function Header() {
             </div>
           </div>
           <div className="xl:flex hidden items-center gap-2 xl:gap-3 ">
-            {/* Subscription access is temporarily disabled.
-<CTAButton
-              to="/subscription"
-              variant="driver"
-              size="header"
-              icon={BadgeCheck}
-              title="Subscribe"
-            >
-              Get Subscription
-            </CTAButton>
-*/}
+            {subscriptionVisible && (
+              <CTAButton
+                to="/subscription"
+                variant="driver"
+                size="header"
+                icon={BadgeCheck}
+                title="Subscribe"
+              >
+                Get Subscription
+              </CTAButton>
+            )}
             <CTAButton
               to="/get-a-quote"
               variant="user-soft-border"
@@ -94,19 +98,19 @@ export default function Header() {
             </div>
           </div>
 
-          {/* ── Mobile right: FAQs + hamburger ───────────── */}
+          {/* ── Mobile right: Subscribe only + FAQs + hamburger ───────────── */}
           <div className="flex xl:hidden items-center gap-3">
-            {/* Subscription access is temporarily disabled.
-<CTAButton
-              to="/subscription"
-              variant="driver"
-              size="header"
-              icon={BadgeCheck}
-              title="Subscribe"
-            >
-              Subscribe
-            </CTAButton>
-*/}
+            {subscriptionVisible && (
+              <CTAButton
+                to="/subscription"
+                variant="driver"
+                size="header"
+                icon={BadgeCheck}
+                title="Subscribe"
+              >
+                Subscribe
+              </CTAButton>
+            )}
             <GeneralFAQModal />
             <button
               type="button"
@@ -153,17 +157,17 @@ export default function Header() {
             ))}
 
             <div className="xl:hidden mt-8 flex flex-col gap-3">
-              {/* Subscription access is temporarily disabled.
-<CTAButton
-                to="/subscription"
-                variant="driver"
-                size="md"
-                icon={BadgeCheck}
-                fullWidth
-              >
-                Get Subscription
-              </CTAButton>
-*/}
+              {subscriptionVisible && (
+                <CTAButton
+                  to="/subscription"
+                  variant="driver"
+                  size="md"
+                  icon={BadgeCheck}
+                  fullWidth
+                >
+                  Get Subscription
+                </CTAButton>
+              )}
               <CTAButton
                 to="/get-a-quote"
                 variant="user-soft-border"

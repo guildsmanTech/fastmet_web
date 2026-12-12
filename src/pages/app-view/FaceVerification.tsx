@@ -92,7 +92,7 @@ const CONSENT_POINTS: {icon: LucideIcon; title: string; body: string}[] = [
   {
     icon: Users,
     title: "Duplicate account check",
-    body: "Your face template is compared with other FastMet user accounts to detect duplicate or previously banned accounts. A close match is reviewed by a FastMet administrator.",
+    body: "Your face template is compared with other FastMet user accounts to detect duplicate or previously banned accounts. A close match is reviewed by a FastMet administrator. Accounts an administrator confirms belong to the same person are linked, and a ban on one applies to all of them.",
   },
   {
     icon: Server,

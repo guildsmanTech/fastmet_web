@@ -11,6 +11,7 @@ interface Props {
   title: string;
   lastUpdated?: string;
   basePath: string;
+  showFleet?: boolean;
   toc: TocItem[];
   children: React.ReactNode;
 }
@@ -19,9 +20,10 @@ export default function LegalTabsLayout({
   title,
   lastUpdated,
   basePath,
+  showFleet = false,
   toc,
   children,
-}: Props) {
+}: Readonly<Props>) {
   const activeId = useScrollSpy(toc.map((t) => t.id));
 
   const typeTab = ({isActive}: {isActive: boolean}) =>
@@ -61,6 +63,12 @@ export default function LegalTabsLayout({
               <NavLink to={`${basePath}/driver`} className={typeTab}>
                 Driver
               </NavLink>
+
+              {showFleet && (
+                <NavLink to={`${basePath}/fleet`} className={typeTab}>
+                  Fleet
+                </NavLink>
+              )}
             </div>
 
             {/* Desktop TOC */}
@@ -76,13 +84,14 @@ export default function LegalTabsLayout({
                   return (
                     <li key={item.id} className="relative pl-4">
                       <span
-                        className={`absolute -left-[3.5px] top-2 w-[7px] h-[7px] rounded-full transition-colors ${
+                        className={`absolute left-[-3.5px] top-2 w-1.75 h-1.75 rounded-full transition-colors ${
                           active ? "bg-primary" : "bg-gray-300"
                         }`}
                       />
 
                       <a
                         href={`#${item.id}`}
+                        aria-current={active ? "location" : undefined}
                         className={`block py-1.5 text-xs leading-snug transition-colors ${
                           active
                             ? "text-primary font-medium"

@@ -30,6 +30,27 @@ Use Node.js 24.x in deployment and CI environments as well. npm normally warns
 about incompatible Node.js versions; the engines declaration does not switch
 Node.js automatically.
 
+## Fleet registration
+
+Apply at `/fleet/register` with company details, a dispatch number, owner contact
+information and ID, an authorized representative, and business documents. Use
+**Same as owner** when the owner represents the company. The form reuses the
+owner's details and ID and asks for the representative's position. Independent
+representatives need their own ID and an authorization letter. See the [Fleet application guide](docs/fleet-applications.md).
+
+Choose **Continue to review** to check your application and preview the selected
+documents. Use **Edit** or **Back** to make changes. Accept the terms and
+complete CAPTCHA in review to submit.
+
+Verify your company email within 30 days of applying. Verification links expire
+after 24 hours, but you can request another link or correct the email from
+the browser you used to apply while the registration is still open.
+
+If the 30-day window ends before you verify, start a new application at
+`/fleet/register` with the same Business TIN and your current company email.
+If you lose access to the original browser or inbox before then, contact FastMet
+support.
+
 ## Vite template reference
 
 # React + TypeScript + Vite
