@@ -69,7 +69,7 @@ export default function SuccessModal({
           <p className="text-sm md:text-base text-gray-700">
             {isDriver
               ? "Our team is reviewing all driver submissions. Keep an eye on your email (and check your spam folder). We'll reach out soon with your next steps."
-              : "We'll notify you via SMS as soon as FastMet is available. Stay tuned!"}
+              : "We'll notify you as soon as FastMet is available. Stay tuned!"}
           </p>
         </div>
       </DialogContent>

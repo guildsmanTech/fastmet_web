@@ -67,41 +67,8 @@ function parseRetryAfter(res: Response): number | undefined {
   return Number.isNaN(secs) ? undefined : secs;
 }
 
-// ─── OTP login (unauthenticated) ─────────────────────────────────────────
-
-export async function sendSubscriptionOtp(
-  phoneNumber: string,
-  captcha: string,
-): Promise<ApiResult<ErrorBody & {code?: string}>> {
-  const res = await fetch(`${API_URL}/api/auth/send-otp-driver-subscription`, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({phoneNumber, captcha}),
-  });
-  return {
-    ok: res.ok,
-    status: res.status,
-    data: await readJson(res),
-    retryAfter: parseRetryAfter(res),
-  };
-}
-
-export async function verifySubscriptionOtp(
-  phoneNumber: string,
-  otpCode: string,
-): Promise<ApiResult<ErrorBody & {verifyToken?: string}>> {
-  const res = await fetch(`${API_URL}/api/auth/verify-otp`, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({phoneNumber, otpCode}),
-  });
-  return {
-    ok: res.ok,
-    status: res.status,
-    data: await readJson(res),
-    retryAfter: parseRetryAfter(res),
-  };
-}
+// ─── Login (unauthenticated) ─────────────────────────────────────────────
+// Mobile number: text-in (api/textIn.ts, purpose "subscription").
 
 /** Email login: only a driver email verified in the app gets a code. */
 export async function sendSubscriptionEmailOtp(

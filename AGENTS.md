@@ -155,14 +155,16 @@ FastMet is a delivery and logistics service in Bulacan / Greater Manila, Philipp
 **Driver subscription flow (`/subscription`, `src/api/subscription.ts`)** is the most involved feature.
 The admin's **Show subscriptions on the website** switch controls both subscription routes and their website entry points. The website reads `GET /api/web/driver/subscription/visibility` and hides them until the API reports `visible: true`. Direct links redirect to `/partner-driver` when hidden.
 
-1. **Login:** OTP by mobile number or verified driver email.
-   - reCAPTCHA v2 token → `send-otp-driver-subscription` / `send-otp-driver-subscription-email` → `verify-otp` / `verify-otp-email`, which returns a `verifyToken` → `POST /api/web/driver/session`, which returns a web session token.
+1. **Login:** text-in by mobile number, or a code to a verified driver email.
+   - reCAPTCHA v2 token → `text-in-web` (purpose `subscription`, polled until the text arrives) or `send-otp-driver-subscription-email` → `verify-otp-email`. Either returns a `verifyToken` → `POST /api/web/driver/session`, which returns a web session token.
    - The session (and checkout) is refused with `code: "PHONE_NOT_VERIFIED"` until the driver verifies a mobile number in the app. For that case the login shows a "verify in the app first" card.
 2. **Session:** cached in `sessionStorage` by `useSubscriptionSession`. It's tab-scoped so it survives the payment provider's redirect back to `/subscription/result`. The server re-validates on every call.
 3. **API errors:**
    - Authenticated calls go through `authed()`, which throws `SubscriptionApiError` carrying `status` and `sessionExpired` (401 with `sessionExpired: true`). Callers use these to log the user out or show specific messages.
    - Unauthenticated calls return `ApiResult`, with `retryAfter` parsed from the `Retry-After` header for rate limiting.
 4. **Checkout:** redirects to an external payment provider. `SubscriptionResult` polls `fetchCheckout` (3s interval, capped) until the checkout reaches a final state.
+
+**Text-in (mobile number proof):** FastMet sends no SMS. Subscription login, account deletion and pre-registration prove a number with `POST /api/auth/text-in-web` (reCAPTCHA v2, a random browser `session` id, `purpose`), then poll `GET /api/auth/text-in-web/:attemptId?session=` until it returns a `verifyToken` (`src/api/textIn.ts`, `TextInModal`). A new code needs a new captcha. `OTPModal` is for email codes only.
 
 **reCAPTCHA:** two versions coexist.
 - v2 checkbox (`react-google-recaptcha`, `VITE_RECAPTCHA_SITE_KEY`) on forms.

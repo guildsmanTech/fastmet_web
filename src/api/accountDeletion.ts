@@ -11,29 +11,10 @@ export type WebDeletionAccountStatus = {
   message?: string;
 };
 
-export async function sendDeletionOtp(phoneNumber: string) {
-  const res = await fetch(`${API_URL}/api/auth/send-otp-account-deletion`, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({phoneNumber}),
-  });
-  const data = await res.json();
-  return {ok: res.ok, status: res.status, data};
-}
-
-export async function verifyDeletionOtp(phoneNumber: string, otpCode: string) {
-  const res = await fetch(`${API_URL}/api/auth/verify-otp`, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({phoneNumber, otpCode}),
-  });
-  const data = await res.json();
-  return {ok: res.ok, status: res.status, data};
-}
-
 /**
- * Email path, for driver accounts that have no verified mobile number. The
- * server only emails a code when a driver holds this email verified.
+ * Email path. The server only emails a code when an account holds this
+ * email verified. Mobile numbers are proven by text-in (api/textIn.ts,
+ * purpose "deletion").
  */
 export async function sendDeletionEmailOtp(email: string) {
   const res = await fetch(`${API_URL}/api/auth/send-otp-account-deletion-email`, {
@@ -55,7 +36,7 @@ export async function verifyDeletionEmailOtp(email: string, otpCode: string) {
   return {ok: res.ok, status: res.status, data};
 }
 
-/** Takes the verifyToken from either the phone or the email code. */
+/** Takes the verifyToken from text-in or from the email code. */
 export async function fetchDeletionStatus(verifyToken: string) {
   const res = await fetch(`${API_URL}/api/account-deletion/status`, {
     headers: {Authorization: `Bearer ${verifyToken}`},
