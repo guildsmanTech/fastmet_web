@@ -3,6 +3,7 @@ import PhoneInput from "react-phone-input-2";
 import ReCAPTCHA from "react-google-recaptcha";
 import {Loader2, Mail, ShieldCheck, Smartphone} from "lucide-react";
 import OTPModal from "@/components/modals/OTPModal";
+import TextInModal from "@/components/modals/TextInModal";
 import {Button} from "@/components/ui/button";
 import {OtpCountdown} from "@/components/ui/OtpCountdown";
 import {
@@ -10,10 +11,13 @@ import {
   EMAIL_NOT_VERIFIED_CODE,
   PHONE_NOT_VERIFIED_CODE,
   sendSubscriptionEmailOtp,
-  sendSubscriptionOtp,
   verifySubscriptionEmailOtp,
-  verifySubscriptionOtp,
 } from "@/api/subscription";
+import {
+  newTextInSession,
+  startWebTextIn,
+  type TextInAttempt,
+} from "@/api/textIn";
 import {formatPHNumber} from "@/helper/format";
 
 type Props = {
@@ -26,8 +30,8 @@ type LoginMethod = "phone" | "email";
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Website subscription login: a code by SMS to the driver's mobile number,
- * or (for drivers our SMS doesn't reach) by email to an address they
+ * Website subscription login: the driver texts a code from their mobile
+ * number to FastMet (text-in), or gets a code by email at an address they
  * verified in the app. Either way the account needs a verified mobile number
  * and a verified email before it can subscribe; the server refuses the
  * session otherwise and the app asks for both.
@@ -46,6 +50,9 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
   const [otpOpen, setOtpOpen] = useState(false);
   // New key per OTP request so a reopened dialog never shows stale digits.
   const [otpSession, setOtpSession] = useState(0);
+  const [textInAttempt, setTextInAttempt] = useState<TextInAttempt | null>(null);
+  const [textInOpen, setTextInOpen] = useState(false);
+  const [textInSession] = useState(newTextInSession);
 
   const captchaRef = useRef<ReCAPTCHA>(null);
   const [captchaValue, setCaptchaValue] = useState<string | null>(null);
@@ -82,7 +89,12 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
     try {
       const result = isEmail
         ? await sendSubscriptionEmailOtp(normalizedEmail, captchaValue)
-        : await sendSubscriptionOtp(phone, captchaValue);
+        : await startWebTextIn({
+            phoneNumber: phone,
+            captcha: captchaValue,
+            session: textInSession,
+            purpose: "subscription",
+          });
       // A captcha token is single-use, whatever the outcome.
       resetCaptcha();
       if (!result.ok) {
@@ -90,12 +102,17 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
         const message =
           result.data.error ||
           result.data.message ||
-          "Failed to send OTP. Please try again.";
+          "Couldn't start. Please try again.";
         setError(message);
         return {error: message};
       }
-      setOtpSession((n) => n + 1);
-      setOtpOpen(true);
+      if (isEmail) {
+        setOtpSession((n) => n + 1);
+        setOtpOpen(true);
+      } else {
+        setTextInAttempt(result.data as TextInAttempt);
+        setTextInOpen(true);
+      }
       return {};
     } catch {
       resetCaptcha();
@@ -107,11 +124,36 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
     }
   };
 
+  /** Opens the subscription page with a proven contact's verifyToken. */
+  const openSession = async (verifyToken: string) => {
+    const session = await createWebSession(verifyToken);
+    // The proof was valid, so there is nothing to retype: close the dialog
+    // and explain (not registered, not activated yet, phone not verified…).
+    setOtpOpen(false);
+    setTextInOpen(false);
+    if (!session.ok || !session.data.token) {
+      if (session.data.code === PHONE_NOT_VERIFIED_CODE) {
+        setVerifyInApp("phone");
+      } else if (session.data.code === EMAIL_NOT_VERIFIED_CODE) {
+        setVerifyInApp("email");
+      } else {
+        setError(
+          session.data.message ||
+            "We couldn't open your subscription page. Please try again.",
+        );
+      }
+      return;
+    }
+    onLoggedIn(
+      session.data.token,
+      session.data.expiresInSeconds ?? 7200,
+      session.data.firstName ?? "",
+    );
+  };
+
   const handleVerify = async (code: string) => {
     try {
-      const verified = isEmail
-        ? await verifySubscriptionEmailOtp(normalizedEmail, code)
-        : await verifySubscriptionOtp(phone, code);
+      const verified = await verifySubscriptionEmailOtp(normalizedEmail, code);
       if (!verified.ok || !verified.data.verifyToken) {
         if (verified.status === 429) {
           return {success: false, rateLimitSeconds: verified.retryAfter ?? 60};
@@ -119,34 +161,10 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
         return {
           success: false,
           error: verified.data.error || "Incorrect code. Try again.",
-          locked: Boolean(verified.data.error?.includes("Too many failed")),
+          locked: Boolean(verified.data.error?.includes("Too many")),
         };
       }
-
-      const session = await createWebSession(verified.data.verifyToken);
-      if (!session.ok || !session.data.token) {
-        // The code was valid, so there is nothing to retype: close the dialog
-        // and explain (not registered, not activated yet, phone not verified…).
-        setOtpOpen(false);
-        if (session.data.code === PHONE_NOT_VERIFIED_CODE) {
-          setVerifyInApp("phone");
-        } else if (session.data.code === EMAIL_NOT_VERIFIED_CODE) {
-          setVerifyInApp("email");
-        } else {
-          setError(
-            session.data.message ||
-              "We couldn't open your subscription page. Please try again.",
-          );
-        }
-        return {success: true};
-      }
-
-      onLoggedIn(
-        session.data.token,
-        session.data.expiresInSeconds ?? 7200,
-        session.data.firstName ?? "",
-      );
-      setOtpOpen(false);
+      await openSession(verified.data.verifyToken);
       return {success: true};
     } catch {
       return {success: false, error: "Network error. Please try again."};
@@ -164,7 +182,7 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
       <p className="mt-2 text-xs md:text-sm text-center text-gray-600">
         {isEmail
           ? "Enter the email you verified in the FastMet Driver app. We will send a 6-digit code by email."
-          : "Enter the mobile number of your FastMet driver account. We will send a 6-digit code by SMS."}
+          : "Enter the mobile number of your FastMet driver account. You will text a code from it to FastMet."}
       </p>
 
       {notice && (
@@ -192,8 +210,8 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
             </p>
             <p className="mt-1 text-xs md:text-sm">
               Open the FastMet Driver app. It will ask you to verify your
-              mobile number, by an SMS code or by texting a code to FastMet.
-              Then log in here again to subscribe.
+              mobile number by texting a code to FastMet. Then log in here
+              again to subscribe.
             </p>
           </div>
         </div>
@@ -321,7 +339,7 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
           {sending ? (
             <span className="flex gap-2 items-center">
               <Loader2 className="animate-spin size-4" />
-              Sending code…
+              {isEmail ? "Sending code…" : "Starting…"}
             </span>
           ) : sendRateLimit !== null ? (
             <OtpCountdown
@@ -329,18 +347,39 @@ export default function SubscriptionLogin({notice, onLoggedIn}: Props) {
               label="Try again in {s}s"
               onDone={() => setSendRateLimit(null)}
             />
+          ) : isEmail ? (
+            "Send code"
           ) : (
-            "Send OTP"
+            "Continue"
           )}
         </Button>
       </form>
+
+      <TextInModal
+        open={textInOpen}
+        onOpenChange={setTextInOpen}
+        attempt={textInAttempt}
+        session={textInSession}
+        title="Log in with your number"
+        onVerified={async (verifyToken) => {
+          try {
+            await openSession(verifyToken);
+          } catch {
+            return {error: "Network error. Please try again."};
+          }
+        }}
+        onNewCode={() => {
+          // A new code needs a fresh captcha.
+          setTextInOpen(false);
+          setError("Please complete the captcha to get a new code.");
+        }}
+      />
 
       <OTPModal
         key={otpSession}
         open={otpOpen}
         onOpenChange={setOtpOpen}
-        phone={isEmail ? "" : phone}
-        email={isEmail ? normalizedEmail : undefined}
+        email={normalizedEmail}
         verifyButtonLabel="Verify"
         onVerifySuccess={() => undefined}
         onVerify={handleVerify}

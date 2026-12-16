@@ -188,13 +188,13 @@ export const userPrivacyPolicy: LegalContent = {
         {type: "subheading", text: "Payment Service Providers"},
         {type: "p", text: "Used to:"},
         {type: "list", items: ["Process and support payment transactions"]},
-        {type: "subheading", text: "SMS and Email Service Providers"},
+        {type: "subheading", text: "Text Message and Email Service Providers"},
         {type: "p", text: "Used to:"},
         {
           type: "list",
           items: [
-            "Send verification messages",
-            "Deliver important account and service notifications",
+            "Receive the text message you send to FastMet's number to confirm your mobile number (Telerivet). FastMet reads only the sending number and the code in that message. FastMet does not send verification codes by SMS.",
+            "Send sign-in and verification codes, and important account and service notifications, by email (Resend)",
           ],
         },
         {type: "subheading", text: "Identity Verification and Storage Providers"},
@@ -673,7 +673,7 @@ export const userTerms: LegalContent = {
 
 export const driverPrivacyPolicy: LegalContent = {
   title: "FastMet Driver App Privacy Policy",
-  lastUpdated: "August 2026",
+  lastUpdated: "December 2026",
   sections: [
     {
       heading: "1. Introduction",
@@ -892,13 +892,13 @@ export const driverPrivacyPolicy: LegalContent = {
           type: "list",
           items: ["Process driver-related payments or transactions"],
         },
-        {type: "subheading", text: "SMS and Email Service Providers"},
+        {type: "subheading", text: "Text Message and Email Service Providers"},
         {type: "p", text: "Used to:"},
         {
           type: "list",
           items: [
-            "Send verification messages",
-            "Deliver important account notifications",
+            "Receive the text message you send to FastMet's number to confirm your mobile number (Telerivet). FastMet reads only the sending number and the code in that message. FastMet does not send verification codes by SMS.",
+            "Send sign-in and verification codes, and important account notifications, by email (Resend)",
           ],
         },
         {

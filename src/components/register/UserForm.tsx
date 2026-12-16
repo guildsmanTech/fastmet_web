@@ -4,7 +4,8 @@ import LoaderModal from "../modals/Loader";
 import SuccessModal from "../modals/Success";
 import ReCAPTCHA from "react-google-recaptcha";
 import {Loader2} from "lucide-react";
-import OTPModal from "../modals/OTPModal";
+import TextInModal from "../modals/TextInModal";
+import {newTextInSession, startWebTextIn, type TextInAttempt} from "@/api/textIn";
 import {userRegistrationSchema} from "@/schemas/userRegistration";
 import {formatPHNumber} from "@/helper/format";
 import {OtpCountdown} from "@/components/ui/OtpCountdown";
@@ -41,8 +42,10 @@ export default function UserForm() {
   const captchaRef = useRef<ReCAPTCHA>(null);
   const [captchaValue, setCaptchaValue] = useState<string | null>(null);
 
-  // OTP modal — only open/close lives here
-  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  // Text-in: the visitor texts a code from the number to FastMet.
+  const [textInOpen, setTextInOpen] = useState(false);
+  const [textInAttempt, setTextInAttempt] = useState<TextInAttempt | null>(null);
+  const [textInSession] = useState(newTextInSession);
   const [sendRateLimit, setSendRateLimit] = useState<number | null>(null);
   const [ipLimitReached, setIpLimitReached] = useState(false);
 
@@ -87,33 +90,33 @@ export default function UserForm() {
 
     try {
       setLoading(true);
-      const res = await fetch(`${API_URL}/api/auth/send-otp-web`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-Type": "client",
-        },
-        body: JSON.stringify({
-          phoneNumber: formData.contactNumber,
-          captcha: captchaValue,
-          email: formData.email,
-        }),
+      const started = await startWebTextIn({
+        phoneNumber: formData.contactNumber,
+        captcha: captchaValue,
+        session: textInSession,
+        purpose: "pre-register",
+        email: formData.email,
       });
+      // A captcha token is single-use, whatever the outcome.
+      captchaRef.current?.reset();
+      setCaptchaValue(null);
 
-      if (res.ok) {
-        setOtpModalOpen(true);
-      } else if (res.status === 429) {
-        const d = await res.json().catch(() => ({}));
-        if (d.code === "IP_LIMIT_REACHED") {
+      if (started.ok) {
+        setTextInAttempt(started.data as TextInAttempt);
+        setTextInOpen(true);
+      } else if (started.status === 429) {
+        if (started.data.code === "IP_LIMIT_REACHED") {
           setIpLimitReached(true);
         } else {
-          const raw = res.headers.get("Retry-After");
-          const secs = raw ? parseInt(raw, 10) : 60;
-          setSendRateLimit(isNaN(secs) ? 60 : secs);
+          setSendRateLimit(started.retryAfter ?? 60);
         }
       } else {
-        const d = await res.json().catch(() => ({}));
-        setErrors({form: d.error || "Failed to send OTP. Please try again."});
+        setErrors({
+          form:
+            started.data.error ||
+            started.data.message ||
+            "Couldn't start. Please try again.",
+        });
       }
     } catch {
       setErrors({form: "Network error. Please try again."});
@@ -122,46 +125,9 @@ export default function UserForm() {
     }
   };
 
-  // ── OTP callbacks passed down to OTPModal ─────────────────────────────────
-
-  const handleVerify = async (
-    code: string,
-  ): Promise<{
-    success: boolean;
-    error?: string;
-    rateLimitSeconds?: number;
-    locked?: boolean;
-  }> => {
+  // The text matched: save the registration with the phone verifyToken.
+  const handleVerified = async (verifyToken: string) => {
     try {
-      // 1. Verify OTP
-      const otpRes = await fetch(`${API_URL}/api/auth/verify-otp`, {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-          phoneNumber: formData.contactNumber,
-          otpCode: code,
-        }),
-      });
-      const otpData = await otpRes.json();
-
-      if (!otpRes.ok) {
-        if (otpRes.status === 429) {
-          const raw = otpRes.headers.get("Retry-After");
-          const secs = raw ? parseInt(raw, 10) : 60;
-          return {success: false, rateLimitSeconds: isNaN(secs) ? 60 : secs};
-        }
-        const locked =
-          otpData.error?.includes("Too many failed attempts") ?? false;
-        return {
-          success: false,
-          error: otpData.error ?? "Incorrect code. Try again.",
-          locked,
-        };
-      }
-
-      const {verifyToken} = otpData; // short-lived JWT (10 min)
-
-      // 2. OTP passed — save to DB
       const registerRes = await fetch(`${API_URL}/api/register/register-user`, {
         method: "POST",
         headers: {
@@ -170,45 +136,19 @@ export default function UserForm() {
         },
         body: JSON.stringify(formData),
       });
-
-      const registerData = await registerRes.json();
-
-      if (registerRes.ok) return {success: true};
-
-      return {
-        success: false,
-        error: registerData.error ?? "Server error. Please try again.",
-      };
-    } catch {
-      return {success: false, error: "Network error. Please try again."};
-    }
-  };
-
-  const handleResend = async (): Promise<{error?: string}> => {
-    try {
-      const res = await fetch(`${API_URL}/api/auth/resend-otp-web`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-Type": "client",
-        },
-        body: JSON.stringify({
-          phoneNumber: formData.contactNumber,
-          email: formData.email,
-        }),
-      });
-      if (!res.ok) {
-        const d = await res.json();
-        return {error: d.error || "Failed to resend OTP. Please try again."};
+      const registerData = await registerRes.json().catch(() => ({}));
+      if (registerRes.ok) {
+        handleVerifySuccess();
+        return;
       }
-      return {};
+      return {error: registerData.error ?? "Server error. Please try again."};
     } catch {
       return {error: "Network error. Please try again."};
     }
   };
 
   const handleVerifySuccess = () => {
-    setOtpModalOpen(false);
+    setTextInOpen(false);
     setSuccess(true);
     setFormData({
       firstName: "",
@@ -218,7 +158,7 @@ export default function UserForm() {
       gender: "",
     });
     captchaRef.current?.reset();
-    setCaptchaValue("");
+    setCaptchaValue(null);
     setErrors({});
   };
 
@@ -436,7 +376,7 @@ export default function UserForm() {
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
                     <Loader2 className="size-4 animate-spin" />
-                    Sending OTP…
+                    Please wait…
                   </span>
                 ) : (
                   "Submit User's Pre-Registration"
@@ -447,16 +387,18 @@ export default function UserForm() {
         </form>
       </div>
 
-      {/* ── OTP Modal ─────────────────────────────────────────────────────────── */}
-      <OTPModal
-        open={otpModalOpen}
-        onOpenChange={setOtpModalOpen}
-        phone={formData.contactNumber}
-        email={formData.email}
-        onVerify={handleVerify}
-        onVerifySuccess={handleVerifySuccess}
-        onResend={handleResend}
-        onClose={() => setOtpModalOpen(false)}
+      {/* ── Text-in dialog ─────────────────────────────────────────────────────── */}
+      <TextInModal
+        open={textInOpen}
+        onOpenChange={setTextInOpen}
+        attempt={textInAttempt}
+        session={textInSession}
+        onVerified={handleVerified}
+        onNewCode={() => {
+          // A new code needs a fresh captcha.
+          setTextInOpen(false);
+          setErrors({form: "Please complete the captcha to get a new code."});
+        }}
       />
 
       <LoaderModal open={loading} />

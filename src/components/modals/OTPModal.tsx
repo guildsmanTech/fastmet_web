@@ -9,14 +9,12 @@ import {
 import {Button} from "@/components/ui/button";
 import {Loader2} from "lucide-react";
 import {OtpCountdown} from "@/components/ui/OtpCountdown";
-import {formatPHNumber} from "@/helper/format";
 
+/** Email code dialog. Mobile numbers are proven by text-in (TextInModal). */
 interface OTPModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Leave empty for an email-only code (then `email` is the destination). */
-  phone: string;
-  email?: string;
+  email: string;
   onVerifySuccess: () => void;
   onResend: () => Promise<{error?: string}>;
   onVerify: (code: string) => Promise<{
@@ -34,13 +32,12 @@ interface OTPModalProps {
 export default function OTPModal({
   open,
   onOpenChange,
-  phone,
   email,
   onVerifySuccess,
   onResend,
   onVerify,
   onClose,
-  verifyButtonLabel = "Verify & Complete Registration",
+  verifyButtonLabel = "Verify",
   description,
 }: OTPModalProps) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -116,7 +113,7 @@ export default function OTPModal({
       } else if (result.locked) {
         setIsLocked(true);
         setOtpError(
-          result.error ?? "Too many failed attempts. Please request a new OTP.",
+          result.error ?? "Too many failed attempts. Please request a new code.",
         );
       } else {
         setOtpError(result.error ?? "Incorrect code. Try again.");
@@ -162,31 +159,14 @@ export default function OTPModal({
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>
-            {phone ? "Verify your number" : "Verify your email"}
-          </DialogTitle>
+          <DialogTitle>Verify your email</DialogTitle>
           <DialogDescription>
             {description ?? (
               <>
                 6-digit code sent to{" "}
-                {!phone ? (
-                  <span className="font-semibold text-foreground break-all">
-                    {email}
-                  </span>
-                ) : (
-                  <span className="font-semibold text-foreground">
-                    {formatPHNumber(phone)}
-                  </span>
-                )}
-                {phone && email?.includes("@") && (
-                  <>
-                    {" "}
-                    and{" "}
-                    <span className="font-semibold text-foreground">
-                      {email}
-                    </span>
-                  </>
-                )}
+                <span className="font-semibold text-foreground break-all">
+                  {email}
+                </span>
               </>
             )}
           </DialogDescription>
@@ -277,7 +257,7 @@ export default function OTPModal({
                 disabled={otpLoading}
                 className="p-0 h-auto font-semibold cursor-pointer text-primary"
               >
-                Resend OTP
+                Resend code
               </Button>
             )}
           </p>

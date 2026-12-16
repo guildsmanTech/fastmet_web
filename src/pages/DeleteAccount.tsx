@@ -1,10 +1,12 @@
-import {useMemo, useState} from "react";
+import {useMemo, useRef, useState} from "react";
 import PageMeta from "@/components/PageMeta";
 import {pages} from "@/constants/pageMetadata";
 import PhoneInput from "react-phone-input-2";
+import ReCAPTCHA from "react-google-recaptcha";
 import {Loader2} from "lucide-react";
 import PageContainer from "@/components/PageContainer";
 import OTPModal from "@/components/modals/OTPModal";
+import TextInModal from "@/components/modals/TextInModal";
 import {Button} from "@/components/ui/button";
 import {formatPHNumber} from "@/helper/format";
 import {OtpCountdown} from "@/components/ui/OtpCountdown";
@@ -13,12 +15,15 @@ import {
   fetchDeletionStatus,
   requestWebDeletion,
   sendDeletionEmailOtp,
-  sendDeletionOtp,
   verifyDeletionEmailOtp,
-  verifyDeletionOtp,
   type WebDeletionAccountStatus,
   type WebDeletionAccountType,
 } from "@/api/accountDeletion";
+import {
+  newTextInSession,
+  startWebTextIn,
+  type TextInAttempt,
+} from "@/api/textIn";
 
 const DELETE_CONFIRM_PHRASE = "delete-my-account";
 
@@ -70,6 +75,11 @@ export default function DeleteAccountPage() {
   const [sending, setSending] = useState(false);
   const [sendRateLimit, setSendRateLimit] = useState<number | null>(null);
   const [otpOpen, setOtpOpen] = useState(false);
+  const [textInAttempt, setTextInAttempt] = useState<TextInAttempt | null>(null);
+  const [textInOpen, setTextInOpen] = useState(false);
+  const [textInSession] = useState(newTextInSession);
+  const captchaRef = useRef<ReCAPTCHA>(null);
+  const [captchaValue, setCaptchaValue] = useState<string | null>(null);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<WebDeletionAccountStatus[] | null>(
     null,
@@ -108,13 +118,38 @@ export default function DeleteAccountPage() {
       setError("Enter a valid email address.");
       return {error: "Enter a valid email address."};
     }
+    if (method === "phone" && !captchaValue) {
+      setError("Please complete the captcha.");
+      return {error: "Please complete the captcha."};
+    }
 
     setSending(true);
     try {
-      const result =
-        method === "email"
-          ? await sendDeletionEmailOtp(normalizedEmail)
-          : await sendDeletionOtp(phone);
+      if (method === "phone") {
+        const started = await startWebTextIn({
+          phoneNumber: phone,
+          captcha: captchaValue ?? "",
+          session: textInSession,
+          purpose: "deletion",
+        });
+        // A captcha token is single-use, whatever the outcome.
+        captchaRef.current?.reset();
+        setCaptchaValue(null);
+        if (!started.ok) {
+          if (started.status === 429) setSendRateLimit(started.retryAfter ?? 60);
+          const message =
+            started.data.error ||
+            started.data.message ||
+            "Couldn't start. Please try again.";
+          setError(message);
+          return {error: message};
+        }
+        setTextInAttempt(started.data as TextInAttempt);
+        setTextInOpen(true);
+        return {};
+      }
+
+      const result = await sendDeletionEmailOtp(normalizedEmail);
       if (!result.ok) {
         if (result.status === 429) {
           const retry = Number(result.data.retryAfter) || 60;
@@ -123,14 +158,14 @@ export default function DeleteAccountPage() {
         const message =
           result.data.error ||
           result.data.message ||
-          "Failed to send OTP. Please try again.";
+          "Failed to send the code. Please try again.";
         setError(message);
         return {error: message};
       }
       setOtpOpen(true);
       return {};
     } catch {
-      const message = "Failed to send OTP. Please try again.";
+      const message = "Network error. Please try again.";
       setError(message);
       return {error: message};
     } finally {
@@ -139,15 +174,12 @@ export default function DeleteAccountPage() {
   };
 
   const handleVerify = async (code: string) => {
-    const result =
-      method === "email"
-        ? await verifyDeletionEmailOtp(normalizedEmail, code)
-        : await verifyDeletionOtp(phone, code);
+    const result = await verifyDeletionEmailOtp(normalizedEmail, code);
     if (!result.ok) {
       return {
         success: false,
         error: result.data.error || "Incorrect code. Try again.",
-        locked: Boolean(result.data.error?.includes("Too many failed")),
+        locked: Boolean(result.data.error?.includes("Too many")),
         rateLimitSeconds: result.status === 429 ? 60 : undefined,
       };
     }
@@ -255,9 +287,9 @@ export default function DeleteAccountPage() {
             <h2 className="text-xl font-bold text-gray-900">How it works</h2>
             <ol className="mt-4 space-y-3 text-sm list-decimal list-inside text-gray-800">
               <li>
-                Verify the mobile number on your FastMet account with an SMS
-                OTP. Driver accounts signed up by email with no verified mobile
-                number can verify with an email OTP instead.
+                Prove the mobile number on your FastMet account by texting a
+                code from it to FastMet, or get a code at the email you
+                verified in the app.
               </li>
               <li>
                 If you have an active or scheduled booking, or a driver security deposit /
@@ -286,7 +318,7 @@ export default function DeleteAccountPage() {
             </h2>
             <p className="mt-2 text-sm text-gray-600">
               We will not show your bookings, balance, or other account details
-              on this page. OTP only proves you own the number or email.
+              on this page. The code only proves you own the number or email.
             </p>
 
             {doneMessage && (
@@ -394,7 +426,7 @@ export default function DeleteAccountPage() {
                       sendRateLimit !== null ||
                       (method === "email"
                         ? !emailValid
-                        : normalizedPhone.length < 12)
+                        : normalizedPhone.length < 12 || !captchaValue)
                     }
                     className="w-full text-white md:w-auto cursor-pointer"
                   >
@@ -409,18 +441,31 @@ export default function DeleteAccountPage() {
                         label="Try again in {s}s"
                         onDone={() => setSendRateLimit(null)}
                       />
+                    ) : method === "email" ? (
+                      "Send code"
                     ) : (
-                      "Send OTP"
+                      "Continue"
                     )}
                   </Button>
                 </div>
 
-                {method === "email" && (
-                  <p className="mt-3 text-xs text-gray-500">
-                    For driver accounts with no verified mobile number. If the
-                    code doesn't arrive, check your spam folder.
-                  </p>
+                {method === "phone" && (
+                  <div className="flex justify-center mt-4 max-w-full overflow-x-auto">
+                    <ReCAPTCHA
+                      ref={captchaRef}
+                      sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY}
+                      onChange={setCaptchaValue}
+                      onExpired={() => setCaptchaValue(null)}
+                      theme="light"
+                    />
+                  </div>
                 )}
+
+                <p className="mt-3 text-xs text-gray-500">
+                  {method === "email"
+                    ? "Use an email you verified in the FastMet app. If the code doesn't arrive, check your spam folder."
+                    : "You'll text a code from this number to FastMet. Regular SMS rate applies."}
+                </p>
               </form>
             )}
 
@@ -529,20 +574,39 @@ export default function DeleteAccountPage() {
         </div>
       </PageContainer>
 
+      <TextInModal
+        open={textInOpen}
+        onOpenChange={setTextInOpen}
+        attempt={textInAttempt}
+        session={textInSession}
+        onVerified={async (token) => {
+          try {
+            setVerifyToken(token);
+            await loadStatus(token);
+            setTextInOpen(false);
+          } catch {
+            return {error: "Network error. Please try again."};
+          }
+        }}
+        onNewCode={() => {
+          // A new code needs a fresh captcha.
+          setTextInOpen(false);
+          setError("Please complete the captcha to get a new code.");
+        }}
+      />
+
       <OTPModal
         open={otpOpen}
         onOpenChange={setOtpOpen}
-        phone={method === "phone" ? phone : ""}
-        email={method === "email" ? normalizedEmail : undefined}
+        email={normalizedEmail}
         description={
           <>
             If{" "}
             <span className="font-semibold text-foreground break-all">
-              {method === "email" ? normalizedEmail : formatPHNumber(phone)}
+              {normalizedEmail}
             </span>{" "}
-            is on a FastMet account, we sent a 6-digit code to it. If nothing
-            arrives, check the {method === "email" ? "email" : "number"} and
-            try again.
+            is verified on a FastMet account, we sent a 6-digit code to it. If
+            nothing arrives, check the email and try again.
           </>
         }
         verifyButtonLabel="Verify"
